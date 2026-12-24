@@ -1,0 +1,34 @@
+{
+  "name": "node",
+  "priority": 45,
+  "detect": ["package.json"],
+  "src_ext": [".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx"],
+  "mutation_default": "warn",
+  "static_ext": [".js", ".mjs", ".cjs"],
+  "static_cmd": ["node", "--check", "{file}"],
+  "test_globs": ["**/*.test.js", "**/*.test.mjs", "**/*.test.ts", "**/*.test.tsx", "**/*.spec.js", "**/*.spec.ts", "test/**/*.js", "test/**/*.mjs", "test/**/*.ts", "tests/**/*.js", "tests/**/*.mjs", "tests/**/*.ts"],
+  "test_cmd": ["node", "--test", "--test-reporter=tap"],
+  "filter_args": ["--test-name-pattern={filter}"],
+  "filter_path_args": ["{filter}"],
+  "default_target": [],
+  "build_cmd": null,
+  "results": {"type": "regex", "patterns": [
+    "^# tests (?P<total>\\d+)",
+    "^# fail (?P<failed>\\d+)",
+    "^# skipped (?P<skipped>\\d+)"
+  ]},
+  "test_case_rx": "^\\s*(?:test|it)(?:\\.\\w+)?\\s*\\(",
+  "assert_rx": "\\bassert(?:\\.\\w+)?\\s*\\(|\\bexpect\\s*\\(|\\.should\\b",
+  "trivial_rx": ["assert\\.ok\\(\\s*true\\s*\\)", "expect\\(\\s*true\\s*\\)\\.toBe\\(\\s*true\\s*\\)", "assert\\(\\s*true\\s*\\)"],
+  "skip_rx": ["\\b(?:test|it|describe)\\.skip\\b", "\\b(?:test|it)\\.todo\\b", "\\bxit\\s*\\(", "\\bxdescribe\\s*\\("],
+  "protected_defaults": ["package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "tsconfig*.json", "*.config.js", "*.config.ts", "*.config.mjs"],
+  "risk_rx": ["\\bTODO\\b", "\\bFIXME\\b", "console\\.log\\(", "\\beval\\(", "\\bany\\b\\s*[;,)=]", "catch\\s*\\(\\w*\\)\\s*\\{\\s*\\}"],
+  "requires": ["node"],
+  "dialect_notes": "Node.js with the built-in node:test runner by default (override check.test_cmd + check.results for jest/vitest; make them emit JUnit XML or a regex-parsable summary). ES modules or CommonJS as already used in the project - do not mix.",
+  "worker_rules": [
+    "Use node:test and node:assert/strict unless the step names another runner; assert.deepStrictEqual(actual, expected) with concrete values.",
+    "Do not add npm dependencies; the supervisor edits package.json.",
+    "No console.log in library code; handle promise rejections; no empty catch blocks."
+  ],
+  "review_pitfalls": "Unhandled promise rejections, missing await, == vs ===, mutation of shared objects, floating-point money math, async forEach, ESM/CJS import mix, off-by-one with array indices."
+}

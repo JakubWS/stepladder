@@ -1,0 +1,66 @@
+{
+  "name": "remote",
+  "title": "Remote supervisor (the original three-role setup)",
+  "summary": "A strong remote model (e.g. Qwen4 Max over an OpenAI-compatible API, or an agent CLI) plans, reviews and handles halts; the local coder writes the code.",
+  "needs": [
+    "supervisor endpoint: set supervisor.base_url and supervisor.model in AGENT/flow.json",
+    "the API key in the environment variable named in supervisor.api_key_env (never in a file)",
+    "ollama with the worker model: ollama create <worker.model> -f AGENT/Modelfile.qwen"
+  ],
+  "detect": {
+    "gpu.swap": "off",
+    "supervisor.backend": {
+      "not": "ollama"
+    }
+  },
+  "set": {
+    "supervisor": {
+      "backend": "openai",
+      "base_url": "",
+      "model": "qwen4-max",
+      "api_key_env": "FLOW_SUPERVISOR_API_KEY",
+      "num_ctx": null,
+      "temperature": null,
+      "num_predict": null,
+      "keep_alive": null,
+      "think": null,
+      "request_timeout_sec": null,
+      "max_tokens": null
+    },
+    "gpu": {
+      "swap": null,
+      "prefetch": null
+    },
+    "escalation": {
+      "enabled": false,
+      "backend": null,
+      "cmd": null,
+      "timeout_sec": null,
+      "models": null,
+      "model_flag": null
+    },
+    "reviewer": {
+      "mode": "supervisor",
+      "blocking": true,
+      "when": null
+    },
+    "autopilot": {
+      "attempt_plan": [
+        "worker",
+        "worker",
+        "escalation"
+      ],
+      "auto_split": true,
+      "spec_suspect_attempts": null,
+      "llm_triage": null,
+      "push": null,
+      "push_remote": null
+    },
+    "advisor": {
+      "mode": null,
+      "required": null,
+      "rounds": null,
+      "worker_attempts": null
+    }
+  }
+}

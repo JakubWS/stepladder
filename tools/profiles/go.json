@@ -1,0 +1,30 @@
+{
+  "name": "go",
+  "priority": 30,
+  "detect": ["go.mod"],
+  "src_ext": [".go"],
+  "static_probe": ["go", "version"],
+  "static_cmd": ["go", "vet", "./..."],
+  "test_globs": ["**/*_test.go"],
+  "min_asserts_per_test": 1,
+  "test_cmd": ["go", "test", "-json"],
+  "filter_args": ["-run", "{filter}"],
+  "filter_path_args": ["{filter}"],
+  "default_target": ["./..."],
+  "build_cmd": ["go", "build", "./..."],
+  "results": {"type": "go_json"},
+  "test_case_rx": "^func\\s+Test\\w+\\s*\\(\\s*\\w+\\s+\\*testing\\.T\\s*\\)",
+  "assert_rx": "\\b\\w+\\.(?:Error|Errorf|Fatal|Fatalf|Fail|FailNow)\\s*\\(|\\bassert\\.\\w+\\(|\\brequire\\.\\w+\\(|cmp\\.Diff",
+  "trivial_rx": ["if\\s+false\\s*\\{"],
+  "skip_rx": ["\\bt\\.Skip(?:f|Now)?\\s*\\("],
+  "protected_defaults": ["go.mod", "go.sum", "go.work"],
+  "risk_rx": ["\\bTODO\\b", "\\bFIXME\\b", "\\bpanic\\(", "_\\s*=\\s*err\\b", "fmt\\.Print"],
+  "requires": ["go"],
+  "dialect_notes": "Go with the standard testing package; table-driven tests. The module path and dependencies are fixed by the supervisor (go.mod).",
+  "worker_rules": [
+    "Table-driven tests: each case has concrete input and expected output; compare with if got != want { t.Errorf(...) }.",
+    "No new modules (no go get); standard library only unless the step names a module.",
+    "Handle every returned error; never assign it to _ ; no panic in library code."
+  ],
+  "review_pitfalls": "Ignored errors, loop-variable capture in goroutines/closures, nil map writes, defer in loops, data races, shadowed err, integer overflow, unclosed resources."
+}

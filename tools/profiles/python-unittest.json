@@ -1,0 +1,35 @@
+{
+  "name": "python-unittest",
+  "priority": 41,
+  "detect": [],
+  "src_ext": [".py"],
+  "mutation_default": "warn",
+  "mutation_ops": [["\\bnot\\s+", ""]],
+  "static_probe": ["{python}", "-m", "ruff", "--version"],
+  "static_cmd": ["{python}", "-m", "ruff", "check", "--no-cache", "--select", "E9,F63,F7,F82,F811", "{files}"],
+  "static_fallback": ["{python}", "-c", "import ast, sys; [ast.parse(open(f, encoding='utf-8-sig').read(), f) for f in sys.argv[1:]]", "{files}"],
+  "test_globs": ["tests/**/test_*.py", "tests/**/*_test.py", "test_*.py"],
+  "test_cmd": ["{python}", "-m", "unittest", "discover", "-s", "tests", "-t", ".", "-v"],
+  "filter_args": ["-k", "{filter}"],
+  "filter_path_args": ["-p", "{filter_name}"],
+  "default_target": [],
+  "build_cmd": null,
+  "results": {"type": "regex", "patterns": [
+    "^Ran (?P<total>\\d+) tests?",
+    "^FAILED \\((?:failures=(?P<failed>\\d+))?(?:,\\s*)?(?:errors=(?P<errors>\\d+))?(?:,\\s*)?(?:skipped=(?P<skipped>\\d+))?",
+    "^OK \\(skipped=(?P<skipped>\\d+)\\)"
+  ]},
+  "test_case_rx": "^\\s*(?:async\\s+)?def\\s+test_\\w+",
+  "assert_rx": "self\\.assert\\w+|self\\.fail\\(|assertRaises",
+  "trivial_rx": ["self\\.assertTrue\\(\\s*True\\s*\\)", "self\\.assertEqual\\(\\s*1\\s*,\\s*1\\s*\\)"],
+  "skip_rx": ["@unittest\\.skip", "self\\.skipTest\\("],
+  "protected_defaults": ["pyproject.toml", "setup.py", "setup.cfg", "requirements*.txt"],
+  "risk_rx": ["\\bTODO\\b", "\\bFIXME\\b", "except\\s*:\\s*pass", "\\bprint\\(", "\\beval\\(", "\\bexec\\("],
+  "requires": ["python"],
+  "dialect_notes": "Python 3 with the standard-library unittest runner (no pytest). Test classes derive from unittest.TestCase; test files are tests/test_*.py and tests/ must be importable (has __init__.py or tests are run with -t .).",
+  "worker_rules": [
+    "Use unittest.TestCase and self.assertEqual(expected, actual) with concrete values; never assertTrue(True).",
+    "Only import the standard library and the project; no new third-party packages."
+  ],
+  "review_pitfalls": "Mutable default args, bare except, unclosed files, assertEqual argument order, tests depending on execution order or on the current directory."
+}

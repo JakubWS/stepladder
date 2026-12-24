@@ -1,0 +1,17 @@
+{
+  "id": "P99",
+  "title": "Driver self-check: a deliberately wrong expectation (must FAIL with a UI-tree dump)",
+  "steps": ["S00"],
+  "app": {
+    "exe": "powershell.exe",
+    "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-STA", "-WindowStyle", "Hidden", "-File", "{tools}/proof/demo_app.ps1"],
+    "window": {"title": "Flow Proof Demo", "match": "equals"},
+    "start_timeout_sec": 40
+  },
+  "timeout_sec": 120,
+  "actions": [
+    {"do": "type", "target": "txtName", "text": "World"},
+    {"do": "click", "target": "btnGreet"},
+    {"do": "expect", "target": "lblGreeting", "property": "text", "equals": "Nope", "timeout_sec": 2}
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "name": "gradle",
+  "priority": 20,
+  "detect": ["build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"],
+  "src_ext": [".kt", ".java"],
+  "test_globs": ["**/src/test/**/*.kt", "**/src/test/**/*.java", "**/src/androidTest/**/*.kt", "**/src/androidTest/**/*.java"],
+  "test_cmd": ["{gradlew}", "--console=plain", "--no-daemon", "cleanTest", "test"],
+  "filter_args": ["--tests", "{filter}"],
+  "filter_path_args": ["--tests", "{filter}"],
+  "default_target": [],
+  "build_cmd": ["{gradlew}", "--console=plain", "--no-daemon", "build", "-x", "test"],
+  "build_release_cmd": ["{gradlew}", "--console=plain", "--no-daemon", "assembleRelease", "-x", "test"],
+  "results": {"type": "junit", "dirs": ["**/build/test-results/**/*.xml"]},
+  "test_case_rx": "@(?:Test|ParameterizedTest)\\b",
+  "assert_rx": "\\bassert\\w*\\s*\\(|\\bAssert\\.\\w+\\s*\\(|assertThat|\\bexpect\\s*\\(|\\bshouldBe\\b",
+  "trivial_rx": ["assertTrue\\(\\s*true\\s*\\)", "assertFalse\\(\\s*false\\s*\\)", "assertEquals\\(\\s*(\\w+)\\s*,\\s*\\1\\s*\\)"],
+  "skip_rx": ["@Ignore\\b", "@Disabled\\b"],
+  "protected_defaults": ["build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "gradle.properties", "gradle/", "gradlew", "gradlew.bat", "*.toml", "*.pro"],
+  "risk_rx": ["\\bTODO\\b", "\\bFIXME\\b", "!!", "@Ignore", "catch\\s*\\(\\s*\\w+\\s*:\\s*Exception\\s*\\)\\s*\\{\\s*\\}", "\\bRandom\\(", "Math\\.random"],
+  "requires": ["java"],
+  "dialect_notes": "Kotlin/Java built by Gradle (wrapper preferred). JUnit for tests. Android/Compose UI logic must live in pure classes/ViewModels that are testable on the JVM; UI is a thin layer.",
+  "worker_rules": [
+    "Use only libraries already in the version catalog (libs.versions.toml) or named in the step; no KSP/kapt/Hilt/Room/Retrofit unless the step says so. The supervisor edits Gradle files.",
+    "Pure layers (model/engine/data) must not import android.* or androidx.*.",
+    "Immutable state (data class + copy), pure functions, randomness only through an injected Rng interface.",
+    "Never call gradle directly; use the check tool."
+  ],
+  "review_pitfalls": "Nullable !! operators, mutable state shared across tests, Random without seed, Kotlin platform types, Compose state hoisting, coroutines on the wrong dispatcher, wrong package vs directory, Android API level differences."
+}

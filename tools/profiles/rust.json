@@ -1,0 +1,31 @@
+{
+  "name": "rust",
+  "priority": 30,
+  "detect": ["Cargo.toml"],
+  "src_ext": [".rs"],
+  "static_probe": ["cargo", "clippy", "--version"],
+  "static_cmd": ["cargo", "clippy", "--all-targets", "--", "-D", "warnings"],
+  "test_globs": ["tests/**/*.rs", "**/*_test.rs", "**/*_tests.rs"],
+  "test_cmd": ["cargo", "test", "--color", "never"],
+  "filter_args": ["{filter}"],
+  "filter_path_args": ["--test", "{filter_stem}"],
+  "default_target": [],
+  "build_cmd": ["cargo", "build", "--color", "never"],
+  "build_release_cmd": ["cargo", "build", "--release", "--color", "never"],
+  "results": {"type": "regex", "patterns": [
+    "^test result: \\w+\\. (?P<passed>\\d+) passed; (?P<failed>\\d+) failed; (?P<skipped>\\d+) ignored"
+  ]},
+  "test_case_rx": "#\\[(?:tokio::)?test\\b",
+  "assert_rx": "\\bassert(?:_eq|_ne)?!|\\bdebug_assert\\w*!|\\bmatches!",
+  "trivial_rx": ["assert!\\(\\s*true\\s*\\)"],
+  "skip_rx": ["#\\[ignore"],
+  "protected_defaults": ["Cargo.toml", "Cargo.lock", "rust-toolchain*", ".cargo/"],
+  "risk_rx": ["\\bTODO\\b", "\\bFIXME\\b", "\\.unwrap\\(\\)", "\\bunsafe\\b", "\\bdbg!\\(", "println!"],
+  "requires": ["cargo"],
+  "dialect_notes": "Rust with cargo. Tests that must be counted by the gates live in tests/*.rs (integration style) or *_test.rs files; inline #[cfg(test)] modules are not seen by the test-file gate.",
+  "worker_rules": [
+    "Write tests in tests/<name>.rs using assert_eq!(expected, actual) with concrete values.",
+    "No new crates (no cargo add); the supervisor edits Cargo.toml. No unwrap() in library code; no unsafe."
+  ],
+  "review_pitfalls": "unwrap/expect on fallible input, integer overflow in release, lifetime-driven clones, shadowing, blocking calls in async code, unchecked slice indexing."
+}

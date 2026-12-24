@@ -1,0 +1,25 @@
+{
+  "id": "P00",
+  "title": "Driver self-check: greeting demo (must PASS)",
+  "steps": ["S00"],
+  "app": {
+    "exe": "powershell.exe",
+    "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-STA", "-WindowStyle", "Hidden", "-File", "{tools}/proof/demo_app.ps1"],
+    "window": {"title": "Flow Proof Demo", "match": "equals"},
+    "start_timeout_sec": 40
+  },
+  "timeout_sec": 120,
+  "actions": [
+    {"do": "expect", "target": "lblGreeting", "property": "text", "equals": "Hello", "timeout_sec": 5},
+    {"do": "type", "target": "txtName", "text": "World"},
+    {"do": "click", "target": "btnGreet"},
+    {"do": "expect", "target": "lblGreeting", "property": "text", "equals": "Hello, World", "timeout_sec": 5},
+    {"do": "check", "target": "chkLoud"},
+    {"do": "expect", "target": "chkLoud", "property": "checked", "equals": true, "timeout_sec": 3},
+    {"do": "click", "target": "btnGreet"},
+    {"do": "expect", "target": "lblGreeting", "property": "text", "equals": "HELLO, WORLD", "timeout_sec": 5},
+    {"do": "screenshot", "name": "demo-final"},
+    {"do": "close_app"}
+  ],
+  "final": {"exit_code": 0}
+}

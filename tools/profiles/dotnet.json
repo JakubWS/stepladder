@@ -1,0 +1,49 @@
+{
+  "name": "dotnet",
+  "priority": 20,
+  "detect": ["*.sln", "*.csproj", "src/*/*.csproj"],
+  "src_ext": [".cs"],
+  "test_globs": ["**/*Tests.cs", "**/*Test.cs", "tests/**/*.cs", "test/**/*.cs"],
+  "test_exclude_globs": ["**/TestSupport/**"],
+  "test_cmd": ["dotnet", "test", "--nologo"],
+  "filter_args": ["--filter", "{filter}"],
+  "filter_path_args": ["--filter", "FullyQualifiedName~{filter_stem}"],
+  "default_target": [],
+  "release_args": ["-c", "Release"],
+  "publish_cmd": ["dotnet", "publish", "{project}", "-c", "Release", "-o", "{out}", "--nologo"],
+  "build_cmd": ["dotnet", "build", "--nologo"],
+  "build_release_cmd": ["dotnet", "build", "--nologo", "-c", "Release"],
+  "results": {"type": "regex", "patterns": [
+    "(?:Passed|Failed)!\\s+-\\s+Failed:\\s+(?P<failed>\\d+),\\s+Passed:\\s+(?P<passed>\\d+),\\s+Skipped:\\s+(?P<skipped>\\d+),\\s+Total:\\s+(?P<total>\\d+)"
+  ]},
+  "test_case_rx": "\\[(?:Fact|Theory|Test|TestMethod|TestCase)\\b",
+  "assert_rx": "\\bAssert\\.\\w+(?:<[^>]*>)?\\s*\\(|\\.Should\\(\\)|Assert\\.That",
+  "trivial_rx": ["Assert\\.True\\(\\s*true\\s*\\)", "Assert\\.False\\(\\s*false\\s*\\)"],
+  "skip_rx": ["Skip\\s*=", "\\[Ignore\\b"],
+  "protected_defaults": ["*.csproj", "*.sln", "*.props", "*.targets", "global.json", "nuget.config", "NuGet.Config"],
+  "risk_rx": ["\\bTODO\\b", "\\bFIXME\\b", "catch\\s*\\{\\s*\\}", "catch\\s*\\(\\s*Exception\\s*\\)\\s*\\{\\s*\\}", "Thread\\.Sleep", "DateTime\\.(Now|UtcNow)\\b", "Console\\.ReadLine"],
+  "requires": ["dotnet"],
+  "dialect_notes": "C# on .NET with xUnit (nullable enabled, warnings as errors unless the project says otherwise). Message language of dotnet is forced to English by the flow.",
+  "output_hints": [
+    {"rx": "(?:DirectoryNotFound|FileNotFound)Exception[^\\n]*[\\\\/]bin[\\\\/]", "hint": "Tests run in the OUTPUT folder (bin/...): read repository files through the repo-root helper (a RepoPaths-like class that walks up to the .sln), never File.ReadAllText(\"src/...\")."},
+    {"rx": "CS8618", "hint": "CS8618: assign the non-nullable member in the constructor itself or with an initializer; a helper method called from the constructor does not count."},
+    {"rx": "CS0111", "hint": "CS0111: one signature is declared twice (an explicit constructor repeating a primary constructor's parameters, or two methods/tests with the same name)."},
+    {"rx": "xUnit2013", "hint": "xUnit2013: use Assert.Empty / Assert.Single instead of Assert.Equal(0|1, collection.Count)."},
+    {"rx": "xUnit2000", "hint": "xUnit2000: the expected constant goes first: Assert.Equal(expected, actual)."},
+    {"rx": "CS0234[^\\n]*\\.Tests?\\b", "hint": "CS0234: production code cannot see test namespaces; use the BCL (e.g. OperatingSystem.IsWindows()) or move the helper into the product project."}
+  ],
+  "worker_rules": [
+    "xUnit: [Fact]/[Theory]; Assert.Equal(expected, actual) with concrete values. Never Assert.True(true).",
+    "No new NuGet packages or project references; the supervisor edits *.csproj/*.sln/*.props.",
+    "Time and delays only through injected abstractions (IClock/IDelay), never DateTime.Now/Thread.Sleep in logic.",
+    "Tests run with the working directory = the test output folder (bin/...): never read repository files with relative paths such as File.ReadAllText(\"src/...\"); use the project's repo-root helper (a RepoPaths-like class that walks up to the .sln).",
+    "Add every `using` you need and do not rely on implicit usings for project namespaces: read the file that declares a type to see its namespace. Never call private/internal members from tests; use the public API named in the step.",
+    "Read how a record/class is constructed before you build it: positional records take ALL positional arguments; init-only property types are built with an object initializer that sets every required property. Do not declare an explicit constructor with the same parameter list as a primary constructor (CS0111).",
+    "Non-nullable fields must be assigned in the constructor or by initializers: the compiler does not see assignments inside a helper method called from the constructor (CS8618).",
+    "xUnit analyzers are build errors: Assert.Empty/Single/Contains instead of Assert.Equal(0|1, x.Count) (xUnit2013); expected value first; no literal true/false in Assert.True/False; never two test methods with the same name; a test with an empty body fails the step.",
+    "Format and parse numbers/dates with CultureInfo.InvariantCulture (the machine culture changes the output); store times as UTC.",
+    "Production projects never reference test namespaces or test helpers (CS0234): use the BCL (OperatingSystem.IsWindows()). Do not use a `using var` resource that a task you started still needs.",
+    "A test file stays under the line limit: build the Arrange part with small helper methods and [Theory] data rows, not boilerplate repeated in every test."
+  ],
+  "review_pitfalls": "Nullable reference warnings, async void, missing ConfigureAwait/await, IDisposable not disposed, DateTime.Now in logic, culture-sensitive string comparison/formatting, Assert.Equal argument order, mutable static state."
+}

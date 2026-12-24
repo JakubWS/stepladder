@@ -1,0 +1,26 @@
+{
+  "name": "c-make",
+  "priority": 70,
+  "detect": ["Makefile"],
+  "src_ext": [".c", ".h", ".cpp", ".hpp", ".cc"],
+  "test_globs": ["tests/**/*.c", "tests/**/*.cpp", "test/**/*.c", "test/**/*.cpp"],
+  "test_cmd": ["make", "test"],
+  "filter_args": ["FILTER={filter}"],
+  "filter_path_args": ["FILTER={filter}"],
+  "default_target": [],
+  "build_cmd": ["make"],
+  "results": {"type": "regex", "patterns": ["TESTS:\\s*(?P<total>\\d+)\\s+FAILED:\\s*(?P<failed>\\d+)"]},
+  "test_case_rx": "^\\s*(?:TEST|TEST_CASE)\\s*\\(|^\\s*(?:static\\s+)?void\\s+test_\\w+\\s*\\(",
+  "assert_rx": "\\bassert\\s*\\(|\\bCHECK\\w*\\s*\\(|\\bREQUIRE\\w*\\s*\\(|\\bTEST_ASSERT\\w*\\s*\\(",
+  "trivial_rx": ["assert\\(\\s*1\\s*\\)"],
+  "skip_rx": [],
+  "protected_defaults": ["Makefile", "**/Makefile", "*.mk"],
+  "risk_rx": ["\\bTODO\\b", "\\bFIXME\\b", "\\bgets\\(", "\\bstrcpy\\(", "\\bsprintf\\("],
+  "requires": ["make"],
+  "dialect_notes": "C built with make. 'make test' MUST print one line 'TESTS: <n> FAILED: <m>' (this contract is how the flow counts tests) and exit non-zero on failure.",
+  "worker_rules": [
+    "Check every return value and allocation; no gets/strcpy/sprintf/strcat.",
+    "Tests print nothing except through the harness; the harness prints the TESTS/FAILED summary line."
+  ],
+  "review_pitfalls": "Buffer overflows, unchecked malloc, use-after-free, signed overflow, uninitialised variables, off-by-one."
+}

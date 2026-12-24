@@ -1,0 +1,77 @@
+{
+  "name": "one-card",
+  "title": "Local supervisor on the same card (one GPU, two local models)",
+  "summary": "The supervisor is a second LOCAL model on the coder's Ollama; the autopilot swaps the models on the card per phase and hides the load behind CPU work. At a blocker a cloud agent CLI (Gemini) ADVISES the coder (up to 3 rounds; its model chain falls back to a weaker model when a quota runs out); after that it gets one attempt itself. A blocker no coder can fix (a wrong frozen test, the environment) stops the run WITH a diagnosis.",
+  "needs": [
+    "ollama with the worker model (ollama create <worker.model> -f AGENT/Modelfile.qwen) and the supervisor model (ollama pull gpt-oss:20b, about 13 GB)",
+    "an agent CLI in PATH for the advisor and the escalation (default: gemini; check the flags of the installed version in escalation.cmd; list the models of YOUR plan, strongest first, in escalation.models - a model whose quota is exhausted is skipped until its reset and the next one takes over; the autopilot refuses to start without the CLI because advisor.required is set)",
+    "measure the reviewer on this machine before the first run: flow bench --model gpt-oss:20b --model qwen3:14b"
+  ],
+  "detect": {
+    "gpu.swap": "on",
+    "supervisor.backend": "ollama"
+  },
+  "set": {
+    "supervisor": {
+      "backend": "ollama",
+      "base_url": "http://127.0.0.1:11434",
+      "model": "gpt-oss:20b",
+      "api_key_env": "",
+      "num_ctx": 16384,
+      "temperature": 0.2,
+      "num_predict": 8192,
+      "keep_alive": "10m",
+      "think": "medium",
+      "request_timeout_sec": 900,
+      "max_tokens": null
+    },
+    "gpu": {
+      "swap": "on",
+      "prefetch": true
+    },
+    "escalation": {
+      "enabled": true,
+      "backend": "agent_cli",
+      "cmd": [
+        "gemini",
+        "--approval-mode",
+        "auto_edit",
+        "-p",
+        "{prompt}"
+      ],
+      "timeout_sec": 1500,
+      "models": [
+        "gemini-3.1-pro-preview",
+        "gemini-3.8-flash",
+        "gemini-2.5-pro",
+        "gemini-3-flash-preview",
+        "gemini-3.5-flash-lite"
+      ],
+      "model_flag": "-m"
+    },
+    "reviewer": {
+      "mode": "supervisor",
+      "blocking": true,
+      "when": "always"
+    },
+    "autopilot": {
+      "attempt_plan": [
+        "worker",
+        "worker",
+        "worker",
+        "escalation"
+      ],
+      "auto_split": false,
+      "spec_suspect_attempts": 4,
+      "llm_triage": "auto",
+      "push": "never",
+      "push_remote": "origin"
+    },
+    "advisor": {
+      "mode": "auto",
+      "required": true,
+      "rounds": 3,
+      "worker_attempts": 1
+    }
+  }
+}

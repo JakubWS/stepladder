@@ -1,0 +1,30 @@
+{
+  "name": "ruby",
+  "priority": 50,
+  "detect": ["Gemfile", ".rspec"],
+  "src_ext": [".rb"],
+  "mutation_default": "warn",
+  "static_cmd": ["ruby", "-c", "{file}"],
+  "test_globs": ["spec/**/*_spec.rb", "test/**/*_test.rb"],
+  "test_cmd": ["bundle", "exec", "rspec", "--no-color"],
+  "filter_args": ["-e", "{filter}"],
+  "filter_path_args": ["{filter}"],
+  "default_target": [],
+  "build_cmd": null,
+  "results": {"type": "regex", "patterns": [
+    "^(?P<total>\\d+) examples?, (?P<failed>\\d+) failures?(?:, (?P<skipped>\\d+) pending)?"
+  ]},
+  "test_case_rx": "^\\s*(?:it|specify|example)\\s*[\\(\"']|^\\s*def\\s+test_\\w+",
+  "assert_rx": "\\bexpect\\s*[\\(\\{]|\\.to\\s+(?:eq|be|raise_error|include|match)|\\bassert\\w*\\s*[\\(\\s]",
+  "trivial_rx": ["expect\\(\\s*true\\s*\\)\\.to\\s+(?:be|eq)\\(?\\s*true", "assert\\s+true\\b"],
+  "skip_rx": ["\\bxit\\b", "\\bskip\\b", "\\bpending\\b"],
+  "protected_defaults": ["Gemfile", "Gemfile.lock", ".rspec", "*.gemspec", "Rakefile"],
+  "risk_rx": ["\\bTODO\\b", "\\bFIXME\\b", "\\bbinding\\.pry\\b", "\\bputs\\b", "rescue\\s*(?:=>\\s*\\w+)?\\s*$", "\\beval\\("],
+  "requires": ["bundle"],
+  "dialect_notes": "Ruby with Bundler and RSpec (spec/*_spec.rb). Frozen string literal comment in every file.",
+  "worker_rules": [
+    "RSpec: expect(actual).to eq(expected) with concrete values; one behaviour per example.",
+    "No new gems (the supervisor edits the Gemfile); no puts/binding.pry in library code; never rescue Exception."
+  ],
+  "review_pitfalls": "Mutable default arguments via constants, nil handling (safe navigation), rescue Exception, string mutation with frozen literals, monkey patching core classes."
+}

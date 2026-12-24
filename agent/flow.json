@@ -1,0 +1,28 @@
+{
+  "project": "{{PROJECT}}",
+  "stack": "{{STACK}}",
+  "worker": {
+    "backend": "ollama",
+    "base_url": "http://127.0.0.1:11434",
+    "model": "qwen3-coder-32k"
+  },
+  "supervisor": {
+    "backend": "openai",
+    "base_url": "",
+    "model": "qwen4-max",
+    "api_key_env": "FLOW_SUPERVISOR_API_KEY"
+  },
+  "escalation": {"enabled": false},
+  "reviewer": {"mode": "supervisor", "blocking": true},
+  "autopilot": {
+    "attempt_plan": ["worker", "worker", "escalation"],
+    "require_plan_approval": true,
+    "auto_split": true
+  },
+  "checkpoints": {"every": 5, "ids": []},
+  "verify": {"e2e": [], "final": []},
+  "writable": ["src/", "tests/", "docs/", "tmp/"],
+  "protected": [],
+  "step_requires": [],
+  "release": {"version_file": "VERSION", "scheme": "semver", "artifact": "", "name": "{{PROJECT}}"}
+}

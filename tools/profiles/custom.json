@@ -1,0 +1,25 @@
+{
+  "name": "custom",
+  "priority": 999,
+  "detect": [],
+  "src_ext": [],
+  "test_globs": ["tests/**", "test/**", "**/*_test.*", "**/test_*.*", "**/*Test.*", "**/*Tests.*"],
+  "test_cmd": null,
+  "filter_args": [],
+  "filter_path_args": [],
+  "default_target": [],
+  "build_cmd": null,
+  "results": {"type": "exit_only"},
+  "test_case_rx": null,
+  "assert_rx": null,
+  "trivial_rx": [],
+  "skip_rx": [],
+  "protected_defaults": [],
+  "risk_rx": ["\\bTODO\\b", "\\bFIXME\\b"],
+  "requires": [],
+  "dialect_notes": "Custom stack: set check.test_cmd and check.results in AGENT/flow.json (see README). Test counting gates are skipped until profile_overrides.test_case_rx / assert_rx are set.",
+  "worker_rules": [
+    "Use only the languages, libraries and commands named in the step or in AGENT/spec/01-architecture.md."
+  ],
+  "review_pitfalls": "Check off-by-one errors, unchecked null/None/nil, swallowed errors, resource leaks."
+}

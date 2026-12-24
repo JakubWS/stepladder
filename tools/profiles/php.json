@@ -1,0 +1,32 @@
+{
+  "name": "php",
+  "priority": 50,
+  "detect": ["composer.json", "phpunit.xml", "phpunit.xml.dist"],
+  "src_ext": [".php"],
+  "mutation_default": "warn",
+  "static_cmd": ["php", "-l", "{file}"],
+  "test_globs": ["tests/**/*Test.php", "test/**/*Test.php"],
+  "test_cmd": ["vendor/bin/phpunit", "--no-progress", "--colors=never"],
+  "filter_args": ["--filter", "{filter}"],
+  "filter_path_args": ["{filter}"],
+  "default_target": [],
+  "build_cmd": null,
+  "results": {"type": "regex", "patterns": [
+    "^OK \\((?P<total>\\d+) tests?",
+    "^Tests: (?P<total>\\d+), Assertions: \\d+(?:, Errors: (?P<errors>\\d+))?(?:, Failures: (?P<failed>\\d+))?(?:, Skipped: (?P<skipped>\\d+))?"
+  ]},
+  "test_case_rx": "function\\s+test\\w+\\s*\\(|#\\[Test\\]",
+  "assert_rx": "\\$this->assert\\w+\\(|\\$this->expectException|self::assert\\w+\\(",
+  "trivial_rx": ["assertTrue\\(\\s*true\\s*\\)", "assertSame\\(\\s*1\\s*,\\s*1\\s*\\)"],
+  "skip_rx": ["markTestSkipped", "markTestIncomplete", "@skip\\b"],
+  "protected_defaults": ["composer.json", "composer.lock", "phpunit.xml", "phpunit.xml.dist"],
+  "risk_rx": ["\\bTODO\\b", "\\bFIXME\\b", "\\beval\\(", "\\bvar_dump\\(", "@\\$\\w+", "\\bextract\\("],
+  "requires": ["php"],
+  "dialect_notes": "PHP with PHPUnit installed through Composer (vendor/bin/phpunit). Strict types declared in every file.",
+  "worker_rules": [
+    "declare(strict_types=1); in every PHP file; tests extend PHPUnit\\Framework\\TestCase.",
+    "$this->assertSame(expected, actual) with concrete values; no new Composer packages.",
+    "No var_dump/eval/extract; no error suppression with @."
+  ],
+  "review_pitfalls": "Loose comparisons (== vs ===), missing strict_types, array key existence checks, string/int coercion, SQL built from strings, unvalidated user input."
+}

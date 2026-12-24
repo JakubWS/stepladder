@@ -1,0 +1,32 @@
+{
+  "name": "python",
+  "priority": 40,
+  "detect": ["pyproject.toml", "setup.py", "setup.cfg", "requirements.txt", "pytest.ini", "tests/test_*.py"],
+  "src_ext": [".py"],
+  "mutation_default": "warn",
+  "mutation_ops": [["\\bnot\\s+", ""]],
+  "static_probe": ["{python}", "-m", "ruff", "--version"],
+  "static_cmd": ["{python}", "-m", "ruff", "check", "--no-cache", "--select", "E9,F63,F7,F82,F811", "{files}"],
+  "static_fallback": ["{python}", "-c", "import ast, sys; [ast.parse(open(f, encoding='utf-8-sig').read(), f) for f in sys.argv[1:]]", "{files}"],
+  "test_globs": ["tests/**/test_*.py", "tests/**/*_test.py", "test_*.py", "*_test.py"],
+  "test_cmd": ["{python}", "-m", "pytest", "-q", "-p", "no:cacheprovider", "--junitxml={junit}/r.xml"],
+  "filter_args": ["-k", "{filter}"],
+  "filter_path_args": ["{filter}"],
+  "default_target": [],
+  "build_cmd": null,
+  "results": {"type": "junit", "dirs": ["{junit}/**/*.xml"]},
+  "test_case_rx": "^\\s*(?:async\\s+)?def\\s+test_\\w+",
+  "assert_rx": "\\bassert\\b|pytest\\.raises|pytest\\.approx|self\\.assert\\w+|\\.assert_called\\w*",
+  "trivial_rx": ["\\bassert\\s+True\\b", "self\\.assertTrue\\(\\s*True\\s*\\)", "\\bassert\\s+1\\s*==\\s*1\\b", "\\bassert\\s+not\\s+False\\b"],
+  "skip_rx": ["@pytest\\.mark\\.skip(?!if)\\b", "@unittest\\.skip", "pytest\\.skip\\(", "pytest\\.mark\\.xfail"],
+  "protected_defaults": ["pyproject.toml", "setup.py", "setup.cfg", "requirements*.txt", "pytest.ini", "conftest.py"],
+  "risk_rx": ["\\bTODO\\b", "\\bFIXME\\b", "except\\s*:\\s*pass", "except\\s+Exception\\s*:\\s*pass", "\\bprint\\(", "\\beval\\(", "\\bexec\\("],
+  "requires": ["python"],
+  "dialect_notes": "Python 3 with pytest. Type hints welcome. Standard library first; no new third-party imports unless the step allows them.",
+  "worker_rules": [
+    "Tests live in tests/ and are named test_*.py; one assert on a concrete expected value is better than many on truthiness.",
+    "Only import modules from the standard library, the project, or the packages already listed in requirements.",
+    "No bare 'except:'; no print() in library code (use logging); no mutable default arguments."
+  ],
+  "review_pitfalls": "Mutable default args, bare except, late-binding closures in loops, integer vs float division, path handling with os.sep, unclosed files, datetime naive vs aware, off-by-one in slices."
+}

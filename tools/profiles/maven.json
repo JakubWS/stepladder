@@ -1,0 +1,26 @@
+{
+  "name": "maven",
+  "priority": 25,
+  "detect": ["pom.xml"],
+  "src_ext": [".java", ".kt"],
+  "test_globs": ["**/src/test/**/*.java", "**/src/test/**/*.kt"],
+  "test_cmd": ["{mvn}", "-B", "-q", "test"],
+  "filter_args": ["-Dtest={filter}", "-DfailIfNoTests=false"],
+  "filter_path_args": ["-Dtest={filter}", "-DfailIfNoTests=false"],
+  "default_target": [],
+  "build_cmd": ["{mvn}", "-B", "-q", "package", "-DskipTests"],
+  "results": {"type": "junit", "dirs": ["**/target/surefire-reports/*.xml"]},
+  "test_case_rx": "@(?:Test|ParameterizedTest)\\b",
+  "assert_rx": "\\bassert\\w*\\s*\\(|\\bAssert\\.\\w+\\s*\\(|assertThat|assertThrows",
+  "trivial_rx": ["assertTrue\\(\\s*true\\s*\\)", "assertFalse\\(\\s*false\\s*\\)", "assertEquals\\(\\s*(\\w+)\\s*,\\s*\\1\\s*\\)"],
+  "skip_rx": ["@Ignore\\b", "@Disabled\\b"],
+  "protected_defaults": ["pom.xml", "**/pom.xml", ".mvn/"],
+  "risk_rx": ["\\bTODO\\b", "\\bFIXME\\b", "catch\\s*\\(\\s*Exception\\s+\\w+\\s*\\)\\s*\\{\\s*\\}", "System\\.out\\.print", "printStackTrace\\("],
+  "requires": ["java"],
+  "dialect_notes": "Java built by Maven with JUnit 5. The supervisor edits pom.xml; the worker never adds dependencies.",
+  "worker_rules": [
+    "Use JUnit 5 (org.junit.jupiter.api) with assertEquals(expected, actual) on concrete values.",
+    "No new dependencies; no System.out in library code; no swallowed exceptions."
+  ],
+  "review_pitfalls": "Swallowed exceptions, equals/hashCode mismatch, mutable statics, integer overflow, resource leaks without try-with-resources, assertEquals argument order, Optional misuse."
+}

@@ -1,0 +1,30 @@
+{
+  "name": "c",
+  "priority": 60,
+  "detect": ["CMakeLists.txt"],
+  "src_ext": [".c", ".h", ".cpp", ".hpp", ".cc"],
+  "test_globs": ["tests/**/*.c", "tests/**/*.cpp", "tests/**/*.cc", "test/**/*.c", "test/**/*.cpp"],
+  "pre_cmds": [["cmake", "-S", ".", "-B", "{build}"], ["cmake", "--build", "{build}"]],
+  "test_cmd": ["ctest", "--test-dir", "{build}", "--output-on-failure", "-C", "Debug"],
+  "filter_args": ["-R", "{filter}"],
+  "filter_path_args": ["-R", "{filter}"],
+  "default_target": [],
+  "build_cmd": ["cmake", "--build", "{build}"],
+  "results": {"type": "regex", "patterns": [
+    "\\d+% tests passed, (?P<failed>\\d+) tests failed out of (?P<total>\\d+)"
+  ]},
+  "test_case_rx": "^\\s*(?:TEST|TEST_F|TEST_CASE|START_TEST)\\s*\\(|^\\s*(?:static\\s+)?void\\s+test_\\w+\\s*\\(",
+  "assert_rx": "\\bassert\\s*\\(|\\b(?:ASSERT|EXPECT)_\\w+\\s*\\(|\\bCHECK\\w*\\s*\\(|\\bREQUIRE\\w*\\s*\\(|\\bTEST_ASSERT\\w*\\s*\\(|\\bck_assert\\w*\\s*\\(",
+  "trivial_rx": ["assert\\(\\s*1\\s*\\)", "assert\\(\\s*true\\s*\\)", "ASSERT_TRUE\\(\\s*true\\s*\\)"],
+  "skip_rx": ["GTEST_SKIP", "DISABLED_"],
+  "protected_defaults": ["CMakeLists.txt", "**/CMakeLists.txt", "cmake/", "*.cmake"],
+  "risk_rx": ["\\bTODO\\b", "\\bFIXME\\b", "\\bgets\\(", "\\bstrcpy\\(", "\\bsprintf\\(", "\\bstrcat\\(", "\\bmalloc\\([^)]*\\)\\s*;\\s*$"],
+  "requires": ["cmake"],
+  "dialect_notes": "C/C++ built with CMake; tests registered with add_test() and run by ctest. The supervisor owns CMakeLists.txt - new source/test files must be listed in the step's Files (CMakeLists.txt may be allowed there explicitly).",
+  "worker_rules": [
+    "Check every return value and every allocation; no gets/strcpy/sprintf/strcat (use bounded variants).",
+    "Each test is a function or macro-case with assert-style checks on concrete expected values.",
+    "Free what you allocate; keep headers self-contained with include guards."
+  ],
+  "review_pitfalls": "Buffer overflows, unchecked malloc/return values, use-after-free, signed overflow, uninitialised variables, missing include guards, undefined behaviour in shifts and casts, off-by-one in loops."
+}

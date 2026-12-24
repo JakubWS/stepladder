@@ -1,0 +1,30 @@
+{
+  "name": "bats",
+  "priority": 80,
+  "detect": ["test/*.bats", "tests/*.bats"],
+  "src_ext": [".sh", ".bash"],
+  "test_globs": ["test/**/*.bats", "tests/**/*.bats"],
+  "test_cmd": ["bats", "--tap", "tests"],
+  "filter_args": ["--filter", "{filter}"],
+  "filter_path_args": ["{filter}"],
+  "default_target": [],
+  "build_cmd": null,
+  "results": {"type": "regex", "patterns": [
+    "^1\\.\\.(?P<total>\\d+)",
+    "COUNT_FAILED:^not ok ",
+    "COUNT_SKIPPED:^ok \\d+ .*# skip"
+  ]},
+  "test_case_rx": "^@test\\s",
+  "assert_rx": "\\[\\[ |\\[ |\\bassert_\\w+|\\$status|\\$output|\\brun\\s",
+  "trivial_rx": ["\\[\\s*1\\s*-eq\\s*1\\s*\\]", "^\\s*true\\s*$"],
+  "skip_rx": ["^\\s*skip\\b"],
+  "protected_defaults": ["tests/test_helper/", "test/test_helper/"],
+  "risk_rx": ["\\bTODO\\b", "\\bFIXME\\b", "\\beval\\b", "rm\\s+-rf", "\\bcurl\\b.*\\|\\s*(?:ba)?sh"],
+  "requires": ["bats", "bash"],
+  "dialect_notes": "Bash scripts tested with bats (TAP output). Scripts start with 'set -euo pipefail' and quote every expansion; shellcheck-clean.",
+  "worker_rules": [
+    "Every script: #!/usr/bin/env bash, set -euo pipefail, quoted \"$vars\", no eval, no rm -rf on variables.",
+    "Bats tests use run + [ \"$status\" -eq N ] and [ \"$output\" = \"exact text\" ] with concrete values."
+  ],
+  "review_pitfalls": "Unquoted variables, word splitting, missing set -e/pipefail, [ vs [[, parsing ls output, temp files without mktemp/trap cleanup, non-portable flags."
+}
