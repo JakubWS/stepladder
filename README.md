@@ -1,6 +1,6 @@
 # Stepladder
 
-A template for building any kind of software: an **architect** (a strong cloud model) plans, a **local worker model** (32k window) writes code in small steps, and the `flow` scripts (Python, stdlib only, Windows/Linux/macOS) decide whether a step is done. The supervisor (reviews, hints) and escalation (Gemini CLI) are configured with a single `--preset` switch. Full recipe: [STEPLADDER.md](STEPLADDER.md) (large, ~100 KB: read it in sections).
+A template for building any kind of software: an **architect** (a strong cloud model) plans, a **local worker model** (32k window) writes code in small steps, and the `flow` scripts (Python, stdlib only, Windows/Linux/macOS) decide whether a step is done. The supervisor (reviews, hints) and escalation (Claude CLI) are configured with a single `--preset` switch. Full recipe: [STEPLADDER.md](STEPLADDER.md) (large, ~100 KB: read it in sections).
 
 ## Shortest path: one prompt
 
@@ -24,7 +24,7 @@ python AGENT/tools/flow.py status         # what to do now
 
 With `remote` and `one-card` the worker runs in Ollama (`ollama create qwen3-coder-32k -f AGENT/Modelfile.qwen`, once); with `strata` it runs in a local OpenAI-compatible engine (no Ollama).
 
-Requirements: Python >= 3.8, git, stack tools (pytest, dotnet, JDK, go, cargo, cmake...), a worker engine (Ollama or an OpenAI-compatible engine). Supervisor: an agentic CLI with a shell (interactive mode) and/or an OpenAI-compatible API endpoint (headless mode). Gemini CLI is optional; in `one-card` and `strata` it is the escalation.
+Requirements: Python >= 3.8, git, stack tools (pytest, dotnet, JDK, go, cargo, cmake...), a worker engine (Ollama or an OpenAI-compatible engine). Supervisor: an agentic CLI with a shell (interactive mode) and/or an OpenAI-compatible API endpoint (headless mode). Claude CLI is optional; in `one-card` and `strata` it is the escalation.
 
 ## Contents
 
@@ -50,12 +50,12 @@ Requirements: Python >= 3.8, git, stack tools (pytest, dotnet, JDK, go, cargo, c
 |---|---|---|---|
 | worker | local coder in Ollama | local coder in Ollama | model in an OpenAI-compatible engine |
 | supervisor | remote model (e.g. Qwen4 Max) or agentic CLI | a second local model (`gpt-oss:20b`) on the same card | the same model as the worker |
-| escalation | supervisor model with tools | Gemini CLI (4th attempt) | Gemini CLI (model chain) |
+| escalation | supervisor model with tools | Claude CLI (4th attempt) | Claude CLI |
 | model swap on the card | no | yes (`gpu.swap`, in the background) | no (one engine, one model) |
 
 Selection: `install.py --preset`, section 10 of the builder requirements, or later `flow preset` (list), `flow preset <mode>` (preview), `flow preset <mode> --apply` (write; then commit). A preset changes only the supervisor settings, `gpu`, `escalation`, `reviewer` and part of `autopilot`. Details and trade-offs: sections 4.0, 21 and 26 of the document.
 
-Step flow: preflight → worker attempts with a cumulative note `tmp/flow/Sxx-hint.md` after each failure → after 3 failures escalation (Gemini CLI) → independent gates → supervisor review → commit → optional push (`autopilot.push`, default `never`) → next step.
+Step flow: preflight → worker attempts with a cumulative note `tmp/flow/Sxx-hint.md` after each failure → after 3 failures escalation (Claude CLI) → independent gates → supervisor review → commit → optional push (`autopilot.push`, default `never`) → next step.
 
 ## `flow` commands
 
@@ -75,7 +75,7 @@ Description and output contracts: sections 7, 8, 18 of the document; `flow <comm
 - **Quality and mechanical supervision (2.1).** Gates: static analysis, mutations, the planner's reference tests (the worker does not change them), requirement coverage (`Covers:` ↔ D1, D2...), invariants after the commit. Autopilot: single-instance lock, recovery after a crash, circuit breakers (`SPEC SUSPECT`).
 - **Plan checked before start (2.9).** `flow lint` rejects frozen reference tests with fewer than 2 assertions per test (such a step would block forever) and warns when a step reads/edits too many tokens (`limits.max_step_read_tokens`). `flow green-check Sxx --solution DIR` proves that the tests can be satisfied.
 - **`init.ps1` (2.8).** In the root of every project: one PowerShell command checks git (clean tree, no tracked files missing from disk), `doctor --probe`, `ready` and the project's own checks (the PROJECT CHECKS block is filled in by the architect). The result is `INIT: PASS|FAIL`; `.\init.ps1 -Start` starts a run. `flow ready` without it ends in FAIL. It never approves the plan.
-- **Blocker advisor (2.5).** A blocker (the same error after error, `SPEC SUSPECT`, a red red-check) does not end the run without a second opinion: `flow start` asks a stronger model (Gemini by default), receives the package `tmp/flow/Sxx-blocker.md` and answers with `ADVICE` (HINT / SPEC_DEFECT / ENV); up to 3 rounds. `escalation.models` is a chain of models from the strongest; when the daily limit of one runs out, the session moves to the next. Manually: `flow advise Sxx`. The package contains code fragments and goes to the cloud of the CLI vendor.
+- **Blocker advisor (2.5).** A blocker (the same error after error, `SPEC SUSPECT`, a red red-check) does not end the run without a second opinion: `flow start` asks a stronger model (Claude by default), receives the package `tmp/flow/Sxx-blocker.md` and answers with `ADVICE` (HINT / SPEC_DEFECT / ENV); up to 3 rounds. `escalation.models` is a chain of models from the strongest; when the daily limit of one runs out, the session moves to the next. Manually: `flow advise Sxx`. The package contains code fragments and goes to the cloud of the CLI vendor.
 - **Problem journal (2.9).** One file `tmp/flow/flow-issues.md` (outside git, secrets stripped): attempts, stops, state-changing commands, manual entries (`flow issue "text"`). `flow issues` summarizes, `--export FILE` writes a copy for analysing the run and updating the template. The trend metrics `same_fp_steps`, `time_factor` only record (`breakers.advisory`).
 - **Release (2.9).** Binaries ALWAYS go to `./RELEASE/<name>-<version>/` (version from the `VERSION` file): `flow publish [--dry-run]`, and `flow final` does it by itself after a green gate. The previous release is kept when publishing fails. No publish command in the stack = SKIP.
 - **Change after completion (2.6).** Describe the change in a file (`CHANGES.md`: what to change, what not to touch, how you will recognise success) → `flow change CHANGES.md` → Gemini lays out the steps, tests and reference solution, the machine checks them in a copy of the project (red-check, gates, regression; up to 3 rounds) → you read → `flow plan-approve` → `flow start`. Nothing reaches the project without passing validation; the plan is not approved for you (section 24).

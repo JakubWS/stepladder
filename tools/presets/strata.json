@@ -1,13 +1,13 @@
 {
   "name": "strata",
   "title": "One local OpenAI-compatible engine (Strata): the SAME model is coder and supervisor",
-  "summary": "ONE local OpenAI-compatible engine (Strata, llama.cpp-like servers) keeps ONE model resident, and the TWO LAYERS stay: the coder (worker: tool loop, writes the code) and the supervisor (a separate role with its own settings and fresh context: review of every step, failure triage, hints), with the cloud agent CLI (Gemini) above them: it ADVISES at a blocker (up to 3 rounds, model chain with fallback) and gets the last attempt of a step. Only the weights are shared, so nothing is swapped or reloaded between phases. The price: the reviewer is the coder's own model, so its review is weaker than an independent one - Gemini is the independent layer. Point supervisor.model at another model later and nothing else changes.",
+  "summary": "ONE local OpenAI-compatible engine (Strata, llama.cpp-like servers) keeps ONE model resident, and the TWO LAYERS stay: the coder (worker: tool loop, writes the code) and the supervisor (a separate role with its own settings and fresh context: review of every step, failure triage, hints), with the cloud agent CLI (Claude) above them: it ADVISES at a blocker (up to 3 rounds) and gets the last attempt of a step. Only the weights are shared, so nothing is swapped or reloaded between phases. The price: the reviewer is the coder's own model, so its review is weaker than an independent one - Claude is the independent layer. Point supervisor.model at another model later and nothing else changes.",
   "needs": [
     "the engine running at http://127.0.0.1:8080/v1 with the model qwen4-35b-a3b-compact loaded for good (Strata: `strata launch --preset Qwen4-Compact-32K`); the endpoint must answer /models and chat completions WITH tool calls (`flow doctor --probe` checks it). Another host, port or a tunnel: edit worker.base_url AND supervisor.base_url (keep them equal): the project is still recognised as strata",
     "a 32K context window on the engine (worker.hist_tokens assumes it; the template cannot read the engine's real context, so check the engine preset)",
     "output limits are generous on purpose (quality over budget, unattended runs): worker.max_tokens 12288 and supervisor.max_tokens 16384, because a limit that is too small cuts a long answer off and the turn is lost. Together with the prompt they can exceed the 32K window, so the engine must SHORTEN a max_tokens that does not fit (Strata does by default: fit_max_tokens; a llama.cpp-like server answers HTTP 400: lower both values then)",
     "no API key is needed for a loopback engine; if yours wants one, put the NAME of the environment variable in worker.api_key_env and supervisor.api_key_env (never the key itself)",
-    "an agent CLI in PATH for the advisor and the escalation (default: gemini; check the flags of the installed version in escalation.cmd; list the models of YOUR plan, strongest first, in escalation.models; the autopilot refuses to start without the CLI because advisor.required is set)",
+    "an agent CLI in PATH for the advisor and the escalation (default: claude, Sonnet 5.6, effort medium, signed in; another CLI or model: edit escalation.cmd and advisor.cmd; to fall back between models, list the models of YOUR plan, strongest first, in escalation.models; the autopilot refuses to start without the CLI because advisor.required is set)",
     "Ollama is not used: nothing else has to run, and gpu.swap stays off (the same model needs no swapping)"
   ],
   "detect": {
@@ -39,21 +39,19 @@
       "enabled": true,
       "backend": "agent_cli",
       "cmd": [
-        "gemini",
-        "--approval-mode",
-        "auto_edit",
-        "-p",
-        "{prompt}"
+        "claude",
+        "--model",
+        "claude-sonnet-5-6",
+        "--effort",
+        "medium",
+        "--permission-mode",
+        "acceptEdits",
+        "--print"
       ],
+      "prompt_via": "stdin",
       "timeout_sec": 1500,
-      "models": [
-        "gemini-3.1-pro-preview",
-        "gemini-3.8-flash",
-        "gemini-2.5-pro",
-        "gemini-3-flash-preview",
-        "gemini-3.5-flash-lite"
-      ],
-      "model_flag": "-m"
+      "models": [],
+      "model_flag": "--model"
     },
     "reviewer": {
       "mode": "supervisor",
@@ -77,7 +75,17 @@
       "mode": "auto",
       "required": true,
       "rounds": 3,
-      "worker_attempts": 1
+      "worker_attempts": 1,
+      "cmd": [
+        "claude",
+        "--model",
+        "claude-sonnet-5-6",
+        "--effort",
+        "medium",
+        "--permission-mode",
+        "plan",
+        "--print"
+      ]
     },
     "worker": {
       "backend": "openai",

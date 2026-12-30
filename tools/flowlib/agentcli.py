@@ -1,4 +1,4 @@
-"""Escalation through an external AGENT CLI (Gemini CLI by default): after the local coder failed N times the step goes to a stronger cloud
+"""Escalation through an external AGENT CLI (Claude CLI in the presets): after the local coder failed N times the step goes to a stronger cloud
 model that edits the working tree itself. Same contract as a worker session (`flow run --role escalation`): the run ends with
 'RUNNER: PASS|FAIL step=Sxx turns=1 ...'. PASS only means "the CLI finished": the autopilot's independent gates decide exactly as for the local
 worker, and a failed attempt is rolled back the same way.
@@ -96,10 +96,11 @@ def task_text(cfg, step, note):
     return "\n\n".join(parts) + "\n"
 
 
-_EXHAUSTED = re.compile(r"(?:insufficient|not enough|out of|no (?:more )?)\s*credits?|credit (?:limit|balance)|per[- ]?day|daily|requests? per day|(?:retry|reset|try again)[^.\n]{0,40}?\b(?:in|after)\s+(?:~|about\s+)?\d+(?:\.\d+)?\s*h(?:ours?|rs?)?\b", re.I)
+_EXHAUSTED = re.compile(r"(?:insufficient|not enough|out of|no (?:more )?)\s*credits?|credit (?:limit|balance)|hit your (?:[\w-]+ ){0,2}limit|usage limit reached|per[- ]?day|daily|requests? per day|(?:retry|reset|try again)[^.\n]{0,40}?\b(?:in|after)\s+(?:~|about\s+)?\d+(?:\.\d+)?\s*h(?:ours?|rs?)?\b", re.I)
 _TRANSIENT = re.compile(r"RetryableQuotaError|RESOURCE_EXHAUSTED|\b429\b|rate[- ]?limit|\b503\b|high demand|(?-i:\bUNAVAILABLE\b)|overloaded|"
                         r"quota (?:exceeded|exhausted)|exhausted your|ECONNRESET|socket hang up|"
-                        r"(?:insufficient|not enough|out of|no (?:more )?)\s*credits?|credit (?:limit|balance)", re.I)  # Abacus.AI: credits
+                        r"(?:insufficient|not enough|out of|no (?:more )?)\s*credits?|credit (?:limit|balance)|"
+                        r"hit your (?:[\w-]+ ){0,2}limit|usage limit reached", re.I)  # Abacus.AI: credits; Claude CLI: plan limits
 _RETRY_IN = re.compile(r"(?:retry|try again)[^.\n]{0,30}?\b(?:in|after)\s+(?:~|about\s+)?(?:(\d+)\s*m(?:in(?:ute)?s?)?\s*)?(\d+(?:\.\d+)?)\s*(?:s\b|sec)", re.I)
 _RESET_AFTER = re.compile(r"(?:reset|retry|try again)[^.\n]{0,40}?\b(?:in|after)\s+(?:~|about\s+)?((?:\d+(?:\.\d+)?\s*(?:h(?:ours?|rs?)?|m(?:in(?:ute)?s?)?|s(?:ec(?:ond)?s?)?)\b\s*)+)", re.I)
 _UNIT = re.compile(r"(\d+(?:\.\d+)?)\s*([hms])", re.I)

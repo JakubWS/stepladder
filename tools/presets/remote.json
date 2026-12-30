@@ -37,7 +37,8 @@
       "cmd": null,
       "timeout_sec": null,
       "models": null,
-      "model_flag": null
+      "model_flag": null,
+      "prompt_via": null
     },
     "reviewer": {
       "mode": "supervisor",
@@ -60,7 +61,8 @@
       "mode": null,
       "required": null,
       "rounds": null,
-      "worker_attempts": null
+      "worker_attempts": null,
+      "cmd": null
     }
   }
 }

@@ -3,6 +3,12 @@
 Wersje są w `tools/flowlib/__init__.py`. `python install.py <project> --update-tools` odświeża narzędzia istniejącego projektu;
 instrukcje (`AGENT/*.md`) są zachowywane, chyba że podasz `--force` (najpierw zrób kopię własnych zmian). `flow doctor` ostrzega, gdy instrukcje są starsze niż narzędzia.
 
+## 1.0.2
+
+- **Presety `strata` i `one-card`: doradcą i eskalacją jest teraz Claude CLI** (`claude`, Sonnet 5.6, effort medium) zamiast Gemini CLI. Doradca działa z `--permission-mode plan`, eskalacja z `--permission-mode acceptEdits` (tylko edycje; dodaj `--allowedTools` w `escalation.cmd` projektu, aby mogła budować i testować). Prompt idzie na stdin. Domyślnie bez łańcucha modeli.
+- Komunikaty Claude o limicie planu („You've hit your session limit”, „usage limit reached”) to wyczerpany limit dostawcy, a nie nieudana próba. ZWERYFIKOWANE tylko na przykładowych tekstach.
+- Istniejący projekt zachowuje swój `AGENT/flow.json`; przełącz przez `flow preset strata --apply` (albo `one-card`).
+
 ## 1.0.1 - pierwsze wydanie publiczne
 
 Stepladder to publiczna forma narzędzia na licencji MIT, które wyewoluowało z prywatnego projektu o nazwie `project_flow_template`. Projekt był rozwijany i sprawdzany w terenie na dwóch prawdziwych budowach (narzędzie PowerShell/.NET i aplikacja .NET 10 WPF) przed tym wydaniem; jego historia, numerowana 2.x, zostaje poniżej bez zmian co do treści, z nazwami projektów zastąpionymi neutralnymi opisami.

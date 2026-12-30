@@ -1,6 +1,6 @@
 # Stepladder
 
-Szablon do budowy dowolnego oprogramowania: **architekt** (silny model w chmurze) planuje, **lokalny model-wykonawca** (okno 32k) pisze kod w małych krokach, a skrypty `flow` (Python, tylko stdlib, Windows/Linux/macOS) decydują, czy krok jest zrobiony. Nadzorca (recenzje, podpowiedzi) i eskalacja (Gemini CLI) są konfigurowane jednym przełącznikiem `--preset`. Pełny przepis: [STEPLADDER.md](STEPLADDER.md) (duży, ~100 KB: czytaj sekcjami).
+Szablon do budowy dowolnego oprogramowania: **architekt** (silny model w chmurze) planuje, **lokalny model-wykonawca** (okno 32k) pisze kod w małych krokach, a skrypty `flow` (Python, tylko stdlib, Windows/Linux/macOS) decydują, czy krok jest zrobiony. Nadzorca (recenzje, podpowiedzi) i eskalacja (Claude CLI) są konfigurowane jednym przełącznikiem `--preset`. Pełny przepis: [STEPLADDER.md](STEPLADDER.md) (duży, ~100 KB: czytaj sekcjami).
 
 ## Najkrótsza droga: jeden prompt
 
@@ -24,7 +24,7 @@ python AGENT/tools/flow.py status         # co robić teraz
 
 Przy `remote` i `one-card` wykonawca działa w Ollamie (`ollama create qwen3-coder-32k -f AGENT/Modelfile.qwen`, raz); przy `strata` w lokalnym silniku zgodnym z OpenAI (bez Ollamy).
 
-Wymagania: Python ≥ 3.8, git, narzędzia stosu (pytest, dotnet, JDK, go, cargo, cmake…), silnik wykonawcy (Ollama albo silnik zgodny z OpenAI). Nadzorca: agentowy CLI z powłoką (tryb interaktywny) i/lub endpoint API zgodny z OpenAI (tryb bezgłowy). Gemini CLI jest opcjonalny; w `one-card` i `strata` to eskalacja.
+Wymagania: Python ≥ 3.8, git, narzędzia stosu (pytest, dotnet, JDK, go, cargo, cmake…), silnik wykonawcy (Ollama albo silnik zgodny z OpenAI). Nadzorca: agentowy CLI z powłoką (tryb interaktywny) i/lub endpoint API zgodny z OpenAI (tryb bezgłowy). Claude CLI jest opcjonalny; w `one-card` i `strata` to eskalacja.
 
 ## Zawartość
 
@@ -50,12 +50,12 @@ Wymagania: Python ≥ 3.8, git, narzędzia stosu (pytest, dotnet, JDK, go, cargo
 |---|---|---|---|
 | wykonawca | lokalny coder w Ollamie | lokalny coder w Ollamie | model w silniku zgodnym z OpenAI |
 | nadzorca | zdalny model (np. Qwen4 Max) lub agentowe CLI | drugi model lokalny (`gpt-oss:20b`) na tej samej karcie | ten sam model co wykonawca |
-| eskalacja | model nadzorcy z narzędziami | Gemini CLI (4. próba) | Gemini CLI (łańcuch modeli) |
+| eskalacja | model nadzorcy z narzędziami | Claude CLI (4. próba) | Claude CLI |
 | wymiana modeli na karcie | nie | tak (`gpu.swap`, w tle) | nie (jeden silnik, jeden model) |
 
 Wybór: `install.py --preset`, sekcja 10 wymagań dla budowniczego albo później `flow preset` (lista), `flow preset <tryb>` (podgląd), `flow preset <tryb> --apply` (zapis; potem commit). Preset zmienia tylko ustawienia nadzorcy, `gpu`, `escalation`, `reviewer` i część `autopilot`. Szczegóły i kompromisy: sekcje 4.0, 21 i 26 dokumentu.
 
-Przepływ kroku: preflight → próby wykonawcy z kumulatywną notą `tmp/flow/Sxx-hint.md` po każdej porażce → po 3 porażkach eskalacja (Gemini CLI) → niezależne bramki → review nadzorcy → commit → opcjonalny push (`autopilot.push`, domyślnie `never`) → następny krok.
+Przepływ kroku: preflight → próby wykonawcy z kumulatywną notą `tmp/flow/Sxx-hint.md` po każdej porażce → po 3 porażkach eskalacja (Claude CLI) → niezależne bramki → review nadzorcy → commit → opcjonalny push (`autopilot.push`, domyślnie `never`) → następny krok.
 
 ## Komendy `flow`
 
@@ -75,7 +75,7 @@ Opis i kontrakty wyjścia: sekcje 7, 8, 18 dokumentu; `flow <komenda> --help`.
 - **Jakość i nadzór mechaniczny (2.1).** Bramki: analiza statyczna, mutacje, testy wzorcowe planisty (wykonawca ich nie zmienia), pokrycie wymagań (`Covers:` ↔ D1, D2…), niezmienniki po commicie. Autopilot: zamek jednej instancji, odzyskiwanie po awarii, bezpieczniki (`SPEC SUSPECT`).
 - **Plan sprawdzany przed startem (2.9).** `flow lint` odrzuca zamrożone testy wzorcowe z mniej niż 2 asercjami na test (taki krok blokowałby się na zawsze) i ostrzega, gdy krok czyta/edytuje zbyt wiele tokenów (`limits.max_step_read_tokens`). `flow green-check Sxx --solution DIR` dowodzi, że testy da się spełnić.
 - **`init.ps1` (2.8).** W korzeniu każdego projektu: jedno polecenie PowerShell sprawdza git (czyste drzewo, brak plików śledzonych, których nie ma na dysku), `doctor --probe`, `ready` i własne kontrole projektu (blok PROJECT CHECKS wypełnia architekt). Wynik `INIT: PASS|FAIL`; `.\init.ps1 -Start` startuje przebieg. `flow ready` bez niego kończy się FAIL. Nigdy nie zatwierdza planu.
-- **Doradca blokerów (2.5).** Bloker (ten sam błąd po błędzie, `SPEC SUSPECT`, czerwony red-check) nie kończy przebiegu bez drugiej opinii: `flow start` pyta mocniejszy model (domyślnie Gemini), dostaje pakiet `tmp/flow/Sxx-blocker.md` i odpowiada `ADVICE` (HINT / SPEC_DEFECT / ENV); do 3 rund. `escalation.models` to łańcuch modeli od najmocniejszego; gdy limit dzienny jednego się skończy, sesja przechodzi na następny. Ręcznie: `flow advise Sxx`. Pakiet zawiera fragmenty kodu i idzie do chmury dostawcy CLI.
+- **Doradca blokerów (2.5).** Bloker (ten sam błąd po błędzie, `SPEC SUSPECT`, czerwony red-check) nie kończy przebiegu bez drugiej opinii: `flow start` pyta mocniejszy model (domyślnie Claude), dostaje pakiet `tmp/flow/Sxx-blocker.md` i odpowiada `ADVICE` (HINT / SPEC_DEFECT / ENV); do 3 rund. `escalation.models` to łańcuch modeli od najmocniejszego; gdy limit dzienny jednego się skończy, sesja przechodzi na następny. Ręcznie: `flow advise Sxx`. Pakiet zawiera fragmenty kodu i idzie do chmury dostawcy CLI.
 - **Dziennik problemów (2.9).** Jeden plik `tmp/flow/flow-issues.md` (poza gitem, sekrety wycinane): próby, zatrzymania, polecenia zmieniające stan, ręczne wpisy (`flow issue "tekst"`). `flow issues` podsumowuje, `--export PLIK` zapisuje kopię do analizy przebiegu i aktualizacji szablonu. Mierniki trendu `same_fp_steps`, `time_factor` tylko notują (`breakers.advisory`).
 - **Wydanie (2.9).** Binaria ZAWSZE do `./RELEASE/<nazwa>-<wersja>/` (wersja z pliku `VERSION`): `flow publish [--dry-run]`, a `flow final` robi to sam po zielonej bramie. Poprzednie wydanie zostaje, gdy publikacja się nie uda. Brak komendy publikacji w stosie = SKIP.
 - **Zmiana po zakończeniu (2.6).** Opis zmiany w pliku (`CHANGES.md`: co zmienić, czego nie ruszać, po czym poznasz sukces) → `flow change CHANGES.md` → Gemini rozpisuje kroki, testy i rozwiązanie wzorcowe, maszyna sprawdza je w kopii projektu (red-check, bramki, regresja; do 3 rund) → czytasz → `flow plan-approve` → `flow start`. Nic nie trafia do projektu bez przejścia walidacji; plan nie jest zatwierdzony za Ciebie (sekcja 24).

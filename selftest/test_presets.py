@@ -1,5 +1,5 @@
 """Presets (tools/presets/*.json): the one switch between the remote-supervisor setup, the one-card setup (local supervisor, swapped on the card) and the
-strata setup (ONE model on a local OpenAI-compatible engine serves coder and supervisor; the two layers and the Gemini escalation stay).
+strata setup (ONE model on a local OpenAI-compatible engine serves coder and supervisor; the two layers and the cloud escalation stay).
 
 What must hold: the default install is the original setup; the presets cover the same keys, so a switch in either direction is lossless; project keys
 survive a switch; `flow preset` previews before it writes and refuses while the autopilot runs; doctor and the handoff name the active setup.
@@ -247,7 +247,7 @@ class Handoff(unittest.TestCase):
 
 class StrataSetup(unittest.TestCase):
     """The user's own setup (Dec 2026): Ollama is off, a local OpenAI-compatible engine (Strata) keeps ONE model resident and serves the coder AND the supervisor.
-    The two-layer approach (coder -> supervisor review/triage/hints -> Gemini advisor and escalation) must survive: one set of weights is not one role."""
+    The two-layer approach (coder -> supervisor review/triage/hints -> Claude advisor and escalation) must survive: one set of weights is not one role."""
 
     def cfg(self):
         return presets.apply_set(BASE, presets.get("strata")["set"])
@@ -270,8 +270,10 @@ class StrataSetup(unittest.TestCase):
         self.assertEqual("always", cfg["reviewer"]["when"], "a local review costs no tokens: every step is reviewed")
         self.assertEqual("agent_cli", cfg["escalation"]["backend"])
         self.assertTrue(cfg["escalation"]["enabled"])
-        self.assertEqual("gemini", cfg["escalation"]["cmd"][0])
-        self.assertTrue(cfg["advisor"]["required"], "the autopilot refuses to run without its Gemini advisor")
+        self.assertEqual("claude", cfg["escalation"]["cmd"][0])
+        self.assertEqual("stdin", cfg["escalation"]["prompt_via"])
+        self.assertIn("plan", cfg["advisor"]["cmd"], "the advisor runs read-only")
+        self.assertTrue(cfg["advisor"]["required"], "the autopilot refuses to run without its Claude advisor")
         self.assertEqual(3, cfg["advisor"]["rounds"])
         self.assertEqual("escalation", cfg["autopilot"]["attempt_plan"][-1], "the cloud agent gets the last attempt")
         self.assertEqual("never", cfg["autopilot"]["push"])
