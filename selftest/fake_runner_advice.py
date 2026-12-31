@@ -24,6 +24,7 @@ if "--role" in sys.argv and sys.argv[sys.argv.index("--role") + 1] == "escalatio
     sys.exit(subprocess.run(argv, cwd=str(root)).returncode)
 (root / "tests" / "test_tok.py").write_text(TEST, encoding="utf-8")
 good = "SUPERVISOR ADVICE" in note and os.environ.get("FAKE_NEEDS", "advice") != "never"
+good = good or "PLAN-FIXED" in (root / "AGENT" / "STEPS.md").read_text(encoding="utf-8")  # the step was corrected (supervisor.py)
 # the wrong answer differs from attempt to attempt: identical failures would (rightly) look like a wrong test (SPEC SUSPECT)
 (root / "src" / "tok.py").write_text(TOK if good else f"def tokenize(s):\n    return s.split() + ['wrong-{attempt}']\n", encoding="utf-8")
 if not good and os.environ.get("FAKE_BLOCKED"):  # a coder that gives up (calls `blocked`) instead of finishing

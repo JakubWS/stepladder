@@ -3,6 +3,13 @@
 Versions are in `tools/flowlib/__init__.py`. `python install.py <project> --update-tools` refreshes the tools of an existing project;
 manuals (`AGENT/*.md`) are kept unless you pass `--force` (back up your own edits first). `flow doctor` warns when the manuals are older than the tools.
 
+## Unreleased
+
+- `supervisor.py` in the project root (installed by `install.py`, also with `--update-tools`): a deterministic watchdog, `python supervisor.py MINUTES`. It restarts a dead or hung autopilot, runs `flow advise Sxx --hard` on a blocked step and, if the step is still blocked, applies the advisor's PLAN block (`amend` + `plan-approve`) and goes on. Running it is the user's approval of those plan changes.
+- `supervisor.py` also repairs an approved plan that no longer lints: it asks the advisor CLI for PLAN blocks, applies all of them or none (the whole plan must lint), never lets a test lose cases or assertions, approves and starts. A stale stop that no model can fix is simply started again.
+- `supervisor.py` is autonomous: it approves waiting plans (`--no-auto-approve` to turn off), runs `flow final`, and hands every situation no rule solves to the editing agent CLI (rescue session, checked by the machine, `--max-rescues` per 24 h).
+- Advisor: an optional, strict `PLAN-BEGIN ... PLAN-END` block (REPLACE of the blocked step, or SPEC for one of its frozen tests).
+
 ## 1.0.2
 
 - **Presets `strata` and `one-card`: the advisor and the escalation are now the Claude CLI** (`claude`, Sonnet 5.6, effort medium) instead of the Gemini CLI. The advisor runs with `--permission-mode plan`, the escalation with `--permission-mode acceptEdits` (edits only; add `--allowedTools` in your project's `escalation.cmd` to let it build and test). The prompt goes on stdin. No model chain by default.

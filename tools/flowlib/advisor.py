@@ -306,13 +306,21 @@ def parse(out):
     return rec
 
 
-def parse_plan(out):
-    """The LAST PLAN block as {action, path, reason, content}, or None. Strict on purpose: supervisor.py applies it without a human, so a
+def parse_plans(out):
+    """Every well-formed PLAN block as {action, path, reason, content}. Strict on purpose: supervisor.py applies them without a human, so a
     block that is not exactly the described format (or is the echoed template) changes nothing."""
     blocks = re.findall(rf"(?ms)^{PLAN_BEGIN}[ \t]*\n(.*?)^{PLAN_END}[ \t]*$", (out or "").replace("\r\n", "\n"))
-    if not blocks:
-        return None
-    head, sep, content = blocks[-1].partition("\nCONTENT:\n")
+    return [p for p in map(_plan_block, blocks) if p]
+
+
+def parse_plan(out):
+    """The last well-formed PLAN block, or None."""
+    plans = parse_plans(out)
+    return plans[-1] if plans else None
+
+
+def _plan_block(block):
+    head, sep, content = block.partition("\nCONTENT:\n")
     fields = dict(re.findall(r"(?m)^(ACTION|PATH|REASON):[ \t]*(.*?)[ \t]*$", head))
     action = fields.get("ACTION", "")
     fenced = re.fullmatch(r"\s*```[\w+-]*\n(.*?\n)```\s*", content, re.S)

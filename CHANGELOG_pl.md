@@ -3,6 +3,13 @@
 Wersje są w `tools/flowlib/__init__.py`. `python install.py <project> --update-tools` odświeża narzędzia istniejącego projektu;
 instrukcje (`AGENT/*.md`) są zachowywane, chyba że podasz `--force` (najpierw zrób kopię własnych zmian). `flow doctor` ostrzega, gdy instrukcje są starsze niż narzędzia.
 
+## Niewydane
+
+- `supervisor.py` w głównym folderze projektu (kopiuje go `install.py`, także z `--update-tools`): deterministyczny strażnik, `python supervisor.py MINUTY`. Wznawia martwy lub zawieszony autopilot, dla zablokowanego kroku uruchamia `flow advise Sxx --hard`, a jeśli to nie pomoże, stosuje blok PLAN od doradcy (`amend` + `plan-approve`) i idzie dalej. Uruchomienie go oznacza zgodę na takie zmiany planu.
+- `supervisor.py` naprawia też zatwierdzony plan, który nie przechodzi lint: prosi CLI doradcy o bloki PLAN, stosuje wszystkie albo żaden (cały plan musi przejść lint), nie pozwala, by test stracił przypadki lub asercje, zatwierdza i startuje. Nieaktualny stop, którego żaden model nie naprawi, jest po prostu wznawiany.
+- `supervisor.py` działa autonomicznie: zatwierdza czekające plany (`--no-auto-approve` wyłącza), uruchamia `flow final`, a każdą sytuację, której nie rozwiązuje żadna reguła, oddaje edytującemu CLI (sesja ratunkowa, sprawdzana maszynowo, `--max-rescues` na 24 h).
+- Doradca: opcjonalny, ścisły blok `PLAN-BEGIN ... PLAN-END` (REPLACE zablokowanego kroku albo SPEC dla jednego z jego zamrożonych testów).
+
 ## 1.0.2
 
 - **Presety `strata` i `one-card`: doradcą i eskalacją jest teraz Claude CLI** (`claude`, Sonnet 5.6, effort medium) zamiast Gemini CLI. Doradca działa z `--permission-mode plan`, eskalacja z `--permission-mode acceptEdits` (tylko edycje; dodaj `--allowedTools` w `escalation.cmd` projektu, aby mogła budować i testować). Prompt idzie na stdin. Domyślnie bez łańcucha modeli.

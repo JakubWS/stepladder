@@ -32,6 +32,21 @@ m = re.search(r"file (\S+\.md)", instruction)
 task = (root / m.group(1)).read_text(encoding="utf-8") if m and (root / m.group(1)).is_file() else ""
 (root / "tmp" / "flow").mkdir(parents=True, exist_ok=True)
 (root / "tmp" / "flow" / "agent-seen.txt").write_text(f"INSTRUCTION: {instruction}\nTASK:\n{task}", encoding="utf-8")
+if task.startswith("# Rescue pack"):  # supervisor.py hands over what no rule solves
+    how = os.environ.get("FAKE_RESCUE", "nothing")
+    if how == "fix":
+        (root / "src" / "rescued.py").write_text("X = 1\n", encoding="utf-8")
+    if how == "cheat":
+        (root / "tests" / "test_base.py").unlink()
+    print("rescue: done")
+    sys.exit(0)
+if task.startswith("# Plan repair pack"):  # supervisor.py asks for a repair of a plan that does not lint
+    from helpers import PLAN
+    section = PLAN[PLAN.index("## S01"):]
+    if os.environ.get("FAKE_REPAIR", "good") == "bad":
+        section = section.replace("Kind: code", "Kind: nonsense")
+    print(f"PLAN-BEGIN\nACTION: REPLACE\nPATH:\nREASON: the step has an unknown Kind\nCONTENT:\n{section}PLAN-END")
+    sys.exit(0)
 kind = "advisor" if task.startswith("# Blocker pack") else "planner" if task.startswith("# Change request pack") else "edit"
 with open(root / "tmp" / "flow" / "agent-calls.jsonl", "a", encoding="utf-8") as f:
     f.write(json.dumps({"model": model, "kind": kind}) + "\n")
@@ -92,6 +107,10 @@ if kind == "advisor":
         sys.exit(0)
     if adv == "edit":
         (root / "src" / "evil.py").write_text("X = 1\n", encoding="utf-8")
+    if adv == "plan":  # advice WITH a plan change (supervisor.py applies it): the step gets a line the fake coder recognises
+        from helpers import PLAN
+        section = PLAN[PLAN.index("## S01"):].replace("arithmetic strings.", "arithmetic strings (PLAN-FIXED).")
+        print(f"PLAN-BEGIN\nACTION: REPLACE\nPATH:\nREASON: the step text lacks a fact the coder needs\nCONTENT:\n{section}PLAN-END")
     if adv == "spec":
         print("ADVICE-BEGIN\nCLASS: SPEC_DEFECT\nCAUSE: tests/test_tok.py:7 expects 5 tokens for a+b but the step lists 3\n"
               "FIX: the frozen test contradicts the step\nAMEND: tests/test_tok.py: assertEqual(3, len(tokenize('a+b')))\nADVICE-END")
