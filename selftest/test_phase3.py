@@ -237,7 +237,12 @@ class Sandbox(unittest.TestCase):
     def test_doctor_fails_for_a_missing_sandbox_program(self):
         proj = make_project(flow_cfg={"worker": {"sandbox": "docker"}})
         nodocker = Path(tempfile.mkdtemp(prefix="nodocker_"))
-        (nodocker / "git").symlink_to(shutil.which("git"))
+        try:
+            (nodocker / "git").symlink_to(shutil.which("git"))
+        except OSError:  # Windows without the symlink privilege: git's own directory as PATH does the same, as long as docker is not in it
+            nodocker = Path(shutil.which("git")).parent
+            if shutil.which("docker", path=str(nodocker)):
+                self.skipTest("docker sits next to git: no PATH with git and without docker")
         out = flow(proj, "doctor", env={"PATH": str(nodocker)}).stdout
         self.assertIn("FAIL worker sandbox: worker.sandbox='docker' but the program is not in PATH", out)
 

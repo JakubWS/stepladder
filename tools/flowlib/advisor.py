@@ -31,6 +31,7 @@ from . import agentcli, gitx, recover
 from .util import NO_WINDOW, clip, first_error_fingerprint, now, read_text_or
 
 BEGIN, END = "ADVICE-BEGIN", "ADVICE-END"
+PLAN_BEGIN, PLAN_END = "PLAN-BEGIN", "PLAN-END"
 CLASSES = ("HINT", "SPEC_DEFECT", "ENV")
 LABELS = ("CLASS", "CAUSE", "FIX", "DO-NOT", "AMEND")
 KIND_TEXT = {
@@ -62,7 +63,19 @@ Classes:
 - SPEC_DEFECT: a frozen test or acceptance script is itself wrong or impossible (contradicts the step, the real behaviour or itself): no change of
   the code can satisfy it. Quote the assertion and the evidence. Do not use this because the code is hard to write.
 - ENV: tools, SDK, platform, network, permissions, a missing dependency: nothing the code can fix.
-Be decisive: pick the class the evidence supports. Do not ask for more information."""
+Be decisive: pick the class the evidence supports. Do not ask for more information.
+
+## Optional plan change (printed BEFORE the {BEGIN} block)
+An unattended supervisor applies this block AS IT IS, without a human. Add it only when you are CERTAIN that no code change can finish the step
+until the plan itself is changed (the step text is wrong, or a frozen test is wrong) and you can give the COMPLETE new text. Otherwise leave it out.
+{PLAN_BEGIN}
+ACTION: REPLACE or SPEC   (REPLACE = new text of this step; SPEC = new content of one frozen test of this step)
+PATH: only for SPEC: the test path as listed under Spec-tests
+REASON: one or two sentences with the evidence
+CONTENT:
+for REPLACE: the whole step, starting with its "## Sxx Title" line, all fields; for SPEC: the whole new file
+{PLAN_END}
+Never weaken a test just to make the step pass: change an assertion only when the source of truth shows it is wrong."""
 
 
 # ---------------------------------------------------------------- is the advisor really available?
@@ -287,7 +300,29 @@ def parse(out):
         return None
     if rec["class"] == "HINT" and not rec["fix"]:
         return None  # advice without a fix cannot be given to the coder
+    plan = parse_plan(text)
+    if plan and rec["class"] != "ENV":
+        rec["plan"] = plan
     return rec
+
+
+def parse_plan(out):
+    """The LAST PLAN block as {action, path, reason, content}, or None. Strict on purpose: supervisor.py applies it without a human, so a
+    block that is not exactly the described format (or is the echoed template) changes nothing."""
+    blocks = re.findall(rf"(?ms)^{PLAN_BEGIN}[ \t]*\n(.*?)^{PLAN_END}[ \t]*$", (out or "").replace("\r\n", "\n"))
+    if not blocks:
+        return None
+    head, sep, content = blocks[-1].partition("\nCONTENT:\n")
+    fields = dict(re.findall(r"(?m)^(ACTION|PATH|REASON):[ \t]*(.*?)[ \t]*$", head))
+    action = fields.get("ACTION", "")
+    fenced = re.fullmatch(r"\s*```[\w+-]*\n(.*?\n)```\s*", content, re.S)
+    if fenced:
+        content = fenced.group(1)
+    if action not in ("REPLACE", "SPEC") or not sep or not content.strip():
+        return None
+    if action == "SPEC" and (not fields.get("PATH") or len(fields.get("REASON", "")) < 20):
+        return None
+    return {"action": action, "path": fields.get("PATH", ""), "reason": fields.get("REASON", ""), "content": content}
 
 
 def hint_text(rec, total_rounds):
@@ -356,7 +391,8 @@ def consult(cfg, step, kind, reason, evidence="", round_no=1, total_rounds=None,
     pack = cfg.tmp / f"{sid}-blocker.md"
     pack.write_text(build_pack(cfg, step, kind, reason, evidence, round_no, total_rounds, note), encoding="utf-8")
     rel = pack.relative_to(cfg.root).as_posix()
-    instruction = (f"Read the file {rel} and follow it exactly. Answer ONLY with the {BEGIN} ... {END} block it describes. "
+    instruction = (f"Read the file {rel} and follow it exactly. Answer ONLY with the {BEGIN} ... {END} block it describes "
+                   f"(preceded by the optional plan change block, only when the file's conditions for it are met). "
                    f"Do not modify any file.")
     say(f"advisor: {sid} round {round_no}/{total_rounds} ({KIND_TEXT.get(kind, kind)}): asking {cmd[0]} (pack {rel})")
     before = _patch(cfg)

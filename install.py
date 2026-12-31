@@ -4,9 +4,9 @@
     python install.py <target-dir> [--stack python|python-unittest|node|gradle|maven|dotnet|go|rust|c|c-make|php|ruby|bats|custom|auto]
                       [--project Name] [--preset remote|one-card|strata] [--force] [--update-tools] [--commit]
 
-Creates <target>/AGENT/ (tools, manuals, config, spec templates), root AGENTS.md + QWEN.md + init.ps1 (the one-command verification), .gitignore entries,
+Creates <target>/AGENT/ (tools, manuals, config, spec templates), root supervisor.py (the unattended watchdog), AGENTS.md + QWEN.md + init.ps1 (the one-command verification), .gitignore entries,
 and runs `git init` when the target is not a repository. Existing files are kept unless --force.
---update-tools refreshes only AGENT/tools/ (use after improving the template).
+--update-tools refreshes only AGENT/tools/ and supervisor.py (use after improving the template).
 --preset picks the supervisor setup written into AGENT/flow.json (tools/presets/): `remote` (default, the original three-role setup with a
 remote supervisor), `one-card` (a second local model on the coder's card, swapped by the autopilot; Gemini CLI as the escalation) or `strata` (ONE model on a local
 OpenAI-compatible engine serves both the coder and the supervisor role, no swapping; Gemini CLI as the advisor and the escalation).
@@ -55,6 +55,8 @@ def copy_tools(dst):
         shutil.rmtree(out)
     shutil.copytree(HERE / "tools", out, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     print(f"tools -> {out}")
+    shutil.copyfile(HERE / "supervisor.py", dst / "supervisor.py")  # the watchdog lives in the project root; refreshed with the tools
+    print(f"write  {dst / 'supervisor.py'}")
 
 
 def put(src, dst, force, subst=None):

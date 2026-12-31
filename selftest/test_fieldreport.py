@@ -380,7 +380,7 @@ class DetachedStart(unittest.TestCase):
         from unittest import mock
         from flowlib import proc
         seen = {}
-        with mock.patch.object(proc.subprocess, "Popen", lambda argv, **kw: seen.update(kw) or "child"):
+        with mock.patch.object(proc, "IS_WIN", False), mock.patch.object(proc.subprocess, "Popen", lambda argv, **kw: seen.update(kw) or "child"):
             proc.spawn_detached(["x"], ".", {}, os.path.join(tempfile.mkdtemp(prefix="sd_"), "out.txt"))
         self.assertTrue(seen.get("start_new_session"))
         self.assertNotIn("creationflags", seen)

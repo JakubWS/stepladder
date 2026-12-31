@@ -285,6 +285,7 @@ class CliThatReadsStdin(unittest.TestCase):
         self.addCleanup(shutil.rmtree, str(here), True)
         code, out = llm._cli_stdin({"timeout_sec": 30, "_cwd": str(here)}, [sys.executable, str(FAKE_CLI), "--flag"], "the prompt\nwith two lines")
         self.assertEqual(0, code, out)
+        out = out.replace("\r\n", "\n")  # a Windows child ends its lines with CRLF
         self.assertIn(f"CWD={here.resolve()}", out)
         self.assertIn("STDIN=the prompt\nwith two lines", out)
         self.assertIn("ARGV=--flag\n", out)
@@ -296,6 +297,7 @@ class CliThatReadsStdin(unittest.TestCase):
         self.assertEqual(["gemini", "-m", "x"], llm.stdin_argv(["gemini", "-m", "x"]))
         code, out = llm._cli_stdin({"timeout_sec": 30}, [sys.executable, str(FAKE_CLI), "-p", "{prompt}"], "hello")
         self.assertEqual(0, code, out)
+        out = out.replace("\r\n", "\n")
         self.assertNotIn("{prompt}", out)
         self.assertIn("ARGV=\n", out)
 
