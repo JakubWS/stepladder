@@ -72,6 +72,11 @@ def violations(cfg, base, done_before):
     return out
 
 
+def _state(cfg):
+    """What a session can change in the repository: the commit, the list of changes and their content."""
+    return "".join(gitx.git(cfg.root, *a).stdout for a in (("rev-parse", "HEAD"), ("status", "--porcelain"), ("diff", "HEAD")))
+
+
 def run(cfg, problem, status, say):
     """One rescue session. Returns (kept, what happened, provider limit)."""
     cmd = command(cfg)
@@ -87,6 +92,7 @@ def run(cfg, problem, status, say):
     stop = read_text_or(cfg.agent / "AUTOPILOT_STOP.md")[-4000:]
     pack.write_text(PACK.format(problem=problem, status=status.strip(), stop=stop or "(none)"), encoding="utf-8")
     rel = pack.relative_to(cfg.root).as_posix()
+    before = _state(cfg)
     res = agentcli.session(cfg, rel, f"Read the file {rel} and follow it exactly.", say, timeout=int(cfg.get("escalation.timeout_sec", 1500)), cmd=cmd)
     (cfg.tmp / f"rescue-{stamp}.log").write_text(res["text"], encoding="utf-8")
     if res["limit"]:
@@ -97,10 +103,10 @@ def run(cfg, problem, status, say):
         gitx.git(cfg.root, "reset", "-q", "--hard", base)
         gitx.git(cfg.root, "clean", "-fdq")
         return False, "thrown away: " + "; ".join(bad), ""
+    if _state(cfg) == before:  # leftovers nobody looked at are not committed
+        return False, "it changed nothing (tmp/flow/rescue-*.log)", ""
     if not gitx.is_clean(cfg.root):
         ok, msg = gitx.commit_all(cfg.root, f"supervisor.py rescue: {problem.splitlines()[0][:80]}")
         if not ok:
             return False, f"the commit failed: {msg[:200]}", ""
-    if gitx.git(cfg.root, "rev-parse", "HEAD").stdout.strip() == base:
-        return False, "it changed nothing (tmp/flow/rescue-*.log)", ""
     return True, f"kept (git log {base[:7]}..HEAD)", ""

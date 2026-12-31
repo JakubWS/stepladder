@@ -145,6 +145,51 @@ class Watchdog(unittest.TestCase):
         self.assertNotIn("run: flow start", r.stdout)
         self.assertNotIn("rescue:", watch(proj).stdout, "parked: not asked again at once")
 
+    def dirty(self, **env):
+        proj = adv_project()
+        filled(proj)
+        sh(["git", "add", "-A"], proj)
+        sh(["git", "commit", "-q", "-m", "config"], proj)
+        with open(proj / "tests" / "test_base.py", "a", encoding="utf-8") as f:
+            f.write("# left over\n")
+        (proj / "AGENT" / "AUTOPILOT_STOP.md").write_text("# Autopilot stopped\n\n- Step: S01\n- Reason: working tree not clean\n", encoding="utf-8")
+        return proj, watch(proj, **env)
+
+    def test_a_dirty_tree_goes_to_the_rescue_and_cleaning_it_without_a_commit_counts(self):
+        proj, r = self.dirty(FAKE_RESCUE="restore")
+        self.assertIn("rescue: kept", r.stdout, r.stdout + r.stderr)
+        self.assertIn("run: flow start", r.stdout)
+        flow(proj, "wait", "--timeout", "120")
+
+    def test_a_rescue_that_does_nothing_commits_no_leftovers(self):
+        proj, r = self.dirty()
+        self.assertIn("it changed nothing", r.stdout, r.stdout + r.stderr)
+        self.assertNotIn("run: flow start", r.stdout)
+        self.assertFalse(clean(proj))
+
+    def test_a_repaired_test_of_a_pending_step_leaves_the_tree_clean(self):
+        from flowlib import planfix
+        from flowlib.config import Cfg
+
+        proj = adv_project()
+        filled(proj)
+        rel = "tests/test_later_spec.py"
+        frozen = proj / "AGENT" / "spec-tests" / "S01" / rel
+        frozen.parent.mkdir(parents=True)
+        old = "def test_a():\n    assert 1 == len('a')\n"
+        frozen.write_text(old, encoding="utf-8")
+        (proj / rel).write_text("# as an earlier step left it\n", encoding="utf-8")
+        steps = proj / "AGENT" / "STEPS.md"
+        steps.write_text(steps.read_text(encoding="utf-8").replace("Kind: code", f"Kind: code\nSpec-tests: `{rel}`", 1), encoding="utf-8")
+        sh(["git", "add", "-A"], proj)
+        sh(["git", "commit", "-q", "-m", "config"], proj)
+        block = {"action": "SPEC", "path": rel, "content": old + "    assert 2 == len('ab')\n", "reason": "the test needs a second assertion"}
+        with mock.patch.object(planfix, "errors_of", lambda cfg: (None, [])):
+            self.assertEqual([], planfix.apply_all(Cfg(proj), [block]))
+        self.assertTrue(clean(proj), sh(["git", "status", "--porcelain"], proj).stdout)
+        self.assertIn("len('ab')", frozen.read_text(encoding="utf-8"))
+        self.assertIn("earlier step", (proj / rel).read_text(encoding="utf-8"))
+
     def test_a_weaker_test_is_refused(self):
         from flowlib import planfix
 

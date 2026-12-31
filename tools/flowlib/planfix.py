@@ -121,6 +121,7 @@ def apply_all(cfg, blocks):
     paths = [p for p in ("AGENT/STEPS.md", "AGENT/spec-tests", "AGENT/DEVIATIONS.md") if (cfg.root / p).exists()]
     ok, msg = gitx.commit_paths(cfg.root, paths, "plan: lint errors repaired by supervisor.py")
     if ok:
+        gitx.rollback(cfg.root)  # the tree was clean before: what the commit left out (the tree copy of a later step's test) is undone
         return []
     gitx.rollback(cfg.root)
     return [f"the commit failed: {msg[:200]}"]

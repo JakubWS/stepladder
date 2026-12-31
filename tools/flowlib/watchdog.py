@@ -260,6 +260,12 @@ class Supervisor:
         sid = (re.search(r"^- Step: (\S+)", report, re.M) or [None, ""])[1]
         reason = (re.search(r"^- Reason: (.*)$", report, re.M) or [None, "?"])[1]
         steps = Steps.load(self.cfg.steps_file)
+        if reason.startswith("working tree not clean"):  # starting again changes nothing while the tree is dirty
+            if not gitx.is_clean(self.cfg.root):
+                self.save_problem(sid or "run", "the run cannot start: the working tree is not clean")
+            elif self.may_start(sid or "run"):
+                self.flow("start")
+            return
         if "this stop is not a blocker of the code or the tests" in report:  # nothing for a model to advise: the cause may be gone by now
             if self.may_start(sid or "run"):
                 self.flow("start")

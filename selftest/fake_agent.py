@@ -36,6 +36,9 @@ if task.startswith("# Rescue pack"):  # supervisor.py hands over what no rule so
     how = os.environ.get("FAKE_RESCUE", "nothing")
     if how == "fix":
         (root / "src" / "rescued.py").write_text("X = 1\n", encoding="utf-8")
+    if how == "restore":  # cleans the tree without a commit
+        import subprocess
+        subprocess.run(["git", "checkout", "-q", "--", "."], cwd=str(root), check=True)
     if how == "cheat":
         (root / "tests" / "test_base.py").unlink()
     print("rescue: done")
