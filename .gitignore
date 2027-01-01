@@ -227,3 +227,6 @@ __marimo__/
 tmp/
 RELEASE/
 
+
+# local session notes
+context.md
