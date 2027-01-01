@@ -274,6 +274,8 @@ Assertion rules (the `testgate` gate, from the stack profile): at least 2 assert
 
 Exit codes: `0` end of the index or `--once`, `1` STOP. `AUTOPILOT: DONE` → `flow final`.
 
+For a run nobody watches, `python supervisor.py MINUTES` drives the autopilot and handles its stops (section 27).
+
 ### 7.2 Step by step (interactively)
 
 `flow step` → `flow budget` → `flow red-check` → (for steps with `Spec-tests`: `flow green-check Sxx --solution DIR`, section 22) → `flow run Sxx` (in the background; wait with `flow wait` — a manual `flow run` ends with the verdict `WORKER_DONE`, exit 8) → `flow gates Sxx` (paths that were dirty BEFORE the executor session and did not change are not attributed to it: `not judged (already modified before the worker session started)`) → `flow digest Sxx` (CLEAN: commit straight away; ATTENTION: read only the indicated files per `REVIEWER.md` + `flow review Sxx`) → `flow commit Sxx`. Every 5 steps: `flow gates --build --release`, a collective review (hotspots, consistency of PL/EN texts, dead code, updating the project documentation).
@@ -484,7 +486,7 @@ Quick way: `builder/` — a strong model (Sonnet/Fable) builds a ready project f
 
 ## 20. Migration from v1 (PowerShell)
 
-The originals were kept in `legacy-v1/` (.ps1/.sh scripts, runner.py, the v1 document). Equivalents:
+The v1 tooling (.ps1/.sh scripts, runner.py) is not part of this repository. Equivalents:
 
 | v1 | v2 |
 |---|---|
@@ -700,11 +702,11 @@ flow change CHANGES.md                  (or: flow start --change CHANGES.md  /  
   before asking (costs nothing): the file exists and says something, the autopilot is not running, the agent CLI is in PATH, git with a CLEAN tree,
                                  the current plan lints and has NO open steps, the baseline (build + tests) is GREEN
   round 1..3 (change.rounds):
-     Gemini  -> tmp/flow/change/out/: STEPS.new.md, spec-tests/Sxx/..., solution/Sxx/... (REFERENCE solution), acceptance/, dod.add.md, NOTES.md
+     planner -> tmp/flow/change/out/: STEPS.new.md, spec-tests/Sxx/..., solution/Sxx/... (REFERENCE solution), acceptance/, dod.add.md, NOTES.md
      machine -> structure -> plan lint -> SANDBOX (a copy of the project with its own git): for each new step
                 red-check (the frozen tests MUST fail before the step), then the reference solution + frozen tests
                 through ALL autopilot gates (flow gates Sxx, with full regression) and a commit in the sandbox
-     the machine's remarks go back to Gemini in the next round's pack (it corrects in place)
+     the machine's remarks go back to the planner in the next round's pack (it corrects in place)
   OK:  steps appended to AGENT/STEPS.md, tests in AGENT/spec-tests/Sxx/, AGENT/CHANGES/NNN-slug.md, an entry in DEVIATIONS.md,
        AGENT/DONE removed, one commit (together with the change description file)
   YOU: read the steps and the planner's NOTES.md (assumptions, risks, questions) -> flow plan-approve -> flow start
@@ -765,7 +767,7 @@ The claims that turned out wrong or partly wrong, and the list of things deliber
 ## 26. One local engine, one model, two roles (`strata`, v2.7)
 
 The `strata` preset (`flow preset strata --apply`, `install.py --preset strata`): a local engine compatible with the OpenAI API (e.g. Strata, `http://127.0.0.1:8080/v1`) holds ONE model in memory and serves both roles. There is no Ollama, no model switching
-(`gpu.swap: off`). The layers stay: coder (`worker`) → supervisor (`supervisor`: review of every step, triage, hints) → Gemini (blocker advisor, the last attempt of a step). Only the weights are shared.
+(`gpu.swap: off`). The layers stay: coder (`worker`) → supervisor (`supervisor`: review of every step, triage, hints) → the cloud agent CLI, Claude by default (blocker advisor, the last attempt of a step). Only the weights are shared.
 
 ### 26.1 "Sessions": what is really what
 
@@ -774,7 +776,7 @@ The template has NO sessions on the engine side. Every call is a separate, state
   (up to `max_turns`, history trimmed to `hist_tokens`). When the attempt ends, the process disappears, and all that remains of the conversation is the record in `tmp/flow/Sxx-transcript.jsonl`. The next attempt starts from zero.
 - **Supervisor:** there is no conversation at all. Every call (`llm.ask`: review, triage, split, plan) is a single `system + user` request with fresh context; what it needs to know (diff, spec, error) we put into the prompt. Continuity is provided by FILES (`STEPS.md`,
   `LOG.md`, attempt notes, hints), not by chat memory. This is deliberate: a 32K window and token economy.
-- **Gemini:** every CLI launch is a separate one-shot call with a task file (`tmp/flow/Sxx-blocker.md`).
+- **Cloud agent CLI:** every CLI launch is a separate one-shot call with a task file (`tmp/flow/Sxx-blocker.md`).
 
 ### 26.2 What happens on a role "switch"
 
@@ -805,7 +807,7 @@ per review: default 359 and 381, `high` 319 and 306), and this model family has 
 
 ### 26.3 What gets worse and how we offset it
 
-The review is done by the same model that wrote the code: it catches less than an independent reviewer. That is why Gemini is the independent layer (blocker advisor, last attempt) and why `advisor.required` is on. When you get a second model, point to it in `supervisor.model`:
+The review is done by the same model that wrote the code: it catches less than an independent reviewer. That is why the cloud agent CLI is the independent layer (blocker advisor, last attempt) and why `advisor.required` is on. When you get a second model, point to it in `supervisor.model`:
 the rest of the configuration stays. A project with its own `AGENT/tools/presets/strata.json` keeps it until `install.py --update-tools`: compare the files before you overwrite.
 
 
@@ -818,3 +820,39 @@ After the measurements in 26.2 and 26.2a the `strata` preset changed in four pla
 - **Preset detection does not depend on the address.** `strata` means: both backends `openai`, the supervisor on the SAME `base_url` and model as the coder (the `same_as` condition in `detect`), `gpu.swap: off`. An engine behind a tunnel, on another port or at a LAN address is therefore still `strata`
   (earlier `flow doctor` said "remote"). Two different models or two different engines is not `strata`. You change the address in `worker.base_url` and `supervisor.base_url` (both the same).
 - **A missing key is `""`, not `null`:** `null` removes the key from `flow.json` and the built-in `FLOW_SUPERVISOR_API_KEY` comes back, which doctor warned about on every run.
+
+---
+
+## 27. Unattended run: `supervisor.py`
+
+`install.py` (also with `--update-tools`) copies `supervisor.py` to the project root; its logic is `AGENT/tools/flowlib/watchdog.py`. It is started by the USER, not by an agent. It has no model of its own: every few minutes it reads `flow status` and follows fixed rules.
+
+```
+python supervisor.py 5              look every 5 minutes
+python supervisor.py 5 --once       look once and end
+python supervisor.py 5 --dry-run    only say what it would do
+  --max-fixes N       advise --hard rounds and plan changes per step (default 2)
+  --max-rescues N     rescue sessions per 24 h (default 10)
+  --no-auto-approve   never approve a plan that was not approved before
+  --reset             forget earlier tries
+```
+
+| What it sees | What it does |
+|---|---|
+| autopilot or a manual worker running | nothing |
+| autopilot hung (`STALLED`) | `flow stop --kill`, `flow start` |
+| stopped, steps left | `flow start` (the same step at the same commit at most 3 times, then rescue) |
+| plan waiting for approval | `flow plan-approve`, `flow start` |
+| plan does not lint | asks the advisor CLI for PLAN blocks; all of them are applied, or none (the whole plan must lint); approve, start |
+| blocked step | `flow advise Sxx --hard`; if still blocked and the advisor wrote a PLAN block: `flow amend`, `flow plan-approve`, `flow start` |
+| all steps done | `flow final`; when it passes the watchdog ends |
+| dirty tree, a stop outside the next step, `flow final` fails, rules used up | **rescue** |
+| rescue does not help | notification (`autopilot.on_stop_cmd`), next try in 6 h, keeps watching |
+
+**Rescue** is one session of the editing agent CLI (`escalation.cmd`; needs `escalation.backend = agent_cli`, which the `remote` preset does not set). Its work is thrown away as a whole when it rewrites history, touches `AGENT/tools/`, `supervisor.py` or `AGENT/flow.json`, deletes or weakens a test, or unticks a finished step. A CLI that may only edit files (Claude with `--permission-mode acceptEdits` and no `--allowedTools`) cannot run commands, so it can repair less.
+
+**What running it means.** It approves its own plan changes and plans that wait for approval. It never pushes or releases. A stop you asked for (`flow stop`, `AGENT/STOP`) stays. A test it changes never loses cases or assertions, but a count is not a proof of meaning: read `git log` afterwards (`plan: ... repaired by supervisor.py`, `supervisor.py rescue: ...`).
+
+**What it cannot solve:** an exhausted provider quota, a dead model server, a locked desktop during a GUI proof. It notifies and tries again later.
+
+Log: `tmp/flow/supervisor.log`; memory: `tmp/flow/supervisor.json`. One watchdog per project.

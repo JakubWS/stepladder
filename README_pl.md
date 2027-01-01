@@ -26,11 +26,23 @@ Przy `remote` i `one-card` wykonawca działa w Ollamie (`ollama create qwen3-cod
 
 Wymagania: Python ≥ 3.8, git, narzędzia stosu (pytest, dotnet, JDK, go, cargo, cmake…), silnik wykonawcy (Ollama albo silnik zgodny z OpenAI). Nadzorca: agentowy CLI z powłoką (tryb interaktywny) i/lub endpoint API zgodny z OpenAI (tryb bezgłowy). Claude CLI jest opcjonalny; w `one-card` i `strata` to eskalacja.
 
+## Praca bez nadzoru: `supervisor.py`
+
+`install.py` kopiuje `supervisor.py` do głównego folderu projektu. To narzędzie użytkownika na przebieg, którego nikt nie pilnuje: deterministyczny strażnik (bez własnego modelu), który co kilka minut czyta `flow status` i reaguje.
+
+```bash
+python supervisor.py 5            # zaglądaj do projektu co 5 minut
+python supervisor.py 5 --dry-run  # tylko powiedz, co by zrobił
+```
+
+Wznawia martwy lub zawieszony autopilot, zatwierdza czekający plan, naprawia plan, który przestał przechodzić lint, uruchamia `flow advise Sxx --hard` na zablokowanym kroku, stosuje zmianę planu od doradcy, uruchamia `flow final`, a to, czego nie rozwiązuje żadna reguła, oddaje edytującemu agentowi CLI (sesja *ratunkowa*, której pracę sprawdza maszyna). **Uruchomienie go jest Twoją zgodą na jego zmiany planu**; nigdy nie pushuje ani nie wydaje, a zatrzymanie, o które poprosiłeś, zostaje zatrzymaniem. Pełny opis, opcje i ograniczenia: sekcja 27 w [STEPLADDER_pl.md](STEPLADDER_pl.md).
+
 ## Zawartość
 
 | Ścieżka | Rola |
 |---|---|
 | `install.py` | instalacja w projekcie (`--update-tools` odświeża tylko narzędzia; nadpisuje też `AGENT/tools`, więc własne ustawienia trzymaj w `flow.json`) |
+| `supervisor.py` | strażnik autopilota na przebiegi bez nadzoru, kopiowany do głównego folderu projektu (patrz wyżej) |
 | `tools/flow.py`, `tools/flowlib/` | CLI i moduły (check, lint, bramki, wykonawca, autopilot, review, doradca, publish, journal, final, doctor…) |
 | `tools/profiles/*.json` | profile stosów — nowy stos = nowy plik JSON |
 | `tools/presets/*.json` | presety (`remote`, `one-card`, `strata`) — nakładki na `AGENT/flow.json` |
@@ -41,7 +53,6 @@ Wymagania: Python ≥ 3.8, git, narzędzia stosu (pytest, dotnet, JDK, go, cargo
 | `builder/` | budowniczy projektu: prompt + wymagania + opis procesu |
 | `selftest/` | testy: rdzeń, CLI e2e, autopilot z atrapą wykonawcy, atrapa serwera LLM, presety, doradca, `init.ps1`, dziennik, publikacja; uruchamianie: `todo.md` sekcja B |
 | `CHANGELOG.md` | zmiany między wersjami (co odświeżyć w istniejących projektach) |
-| `legacy-v1/` | oryginalna wersja PowerShell + dokument v1 (nietknięte) |
 | `todo.md` | co jest NIEZWERYFIKOWANE i do zrobienia na docelowej maszynie |
 
 ## Presety
@@ -78,7 +89,7 @@ Opis i kontrakty wyjścia: sekcje 7, 8, 18 dokumentu; `flow <komenda> --help`.
 - **Doradca blokerów (2.5).** Bloker (ten sam błąd po błędzie, `SPEC SUSPECT`, czerwony red-check) nie kończy przebiegu bez drugiej opinii: `flow start` pyta mocniejszy model (domyślnie Claude), dostaje pakiet `tmp/flow/Sxx-blocker.md` i odpowiada `ADVICE` (HINT / SPEC_DEFECT / ENV); do 3 rund. `escalation.models` to łańcuch modeli od najmocniejszego; gdy limit dzienny jednego się skończy, sesja przechodzi na następny. Ręcznie: `flow advise Sxx`. Pakiet zawiera fragmenty kodu i idzie do chmury dostawcy CLI.
 - **Dziennik problemów (2.9).** Jeden plik `tmp/flow/flow-issues.md` (poza gitem, sekrety wycinane): próby, zatrzymania, polecenia zmieniające stan, ręczne wpisy (`flow issue "tekst"`). `flow issues` podsumowuje, `--export PLIK` zapisuje kopię do analizy przebiegu i aktualizacji szablonu. Mierniki trendu `same_fp_steps`, `time_factor` tylko notują (`breakers.advisory`).
 - **Wydanie (2.9).** Binaria ZAWSZE do `./RELEASE/<nazwa>-<wersja>/` (wersja z pliku `VERSION`): `flow publish [--dry-run]`, a `flow final` robi to sam po zielonej bramie. Poprzednie wydanie zostaje, gdy publikacja się nie uda. Brak komendy publikacji w stosie = SKIP.
-- **Zmiana po zakończeniu (2.6).** Opis zmiany w pliku (`CHANGES.md`: co zmienić, czego nie ruszać, po czym poznasz sukces) → `flow change CHANGES.md` → Gemini rozpisuje kroki, testy i rozwiązanie wzorcowe, maszyna sprawdza je w kopii projektu (red-check, bramki, regresja; do 3 rund) → czytasz → `flow plan-approve` → `flow start`. Nic nie trafia do projektu bez przejścia walidacji; plan nie jest zatwierdzony za Ciebie (sekcja 24).
+- **Zmiana po zakończeniu (2.6).** Opis zmiany w pliku (`CHANGES.md`: co zmienić, czego nie ruszać, po czym poznasz sukces) → `flow change CHANGES.md` → CLI planisty (`change.cmd`, w razie braku CLI eskalacji) rozpisuje kroki, testy i rozwiązanie wzorcowe, maszyna sprawdza je w kopii projektu (red-check, bramki, regresja; do 3 rund) → czytasz → `flow plan-approve` → `flow start`. Nic nie trafia do projektu bez przejścia walidacji; plan nie jest zatwierdzony za Ciebie (sekcja 24).
 - **Lekcje z pracy w terenie (2.4).** Pełny ślad nieudanej próby (`tmp/flow/Sxx-attemptN-work/`), `flow recover` / `flow discard`; `flow amend --spec` dla niewykonalnych testów; z komunikatu kompilatora runner sam dokleja deklaracje typów i brakujące `using`/`import`; `DELIVERABLE MISSING`; limity dostawcy (503/429 — ponowienie, dzienny limit — `LLM_DOWN` z diagnozą). Werdykt dla każdej pozycji: sekcja 22.
 - **Aplikacje okienkowe na Windows.** Ostatni etap to dowód klikalny (`flow proof`, FlaUI; sekcja 11.1, `tools/proof/README.md`); scenariusze pisze planista. Sterownik PowerShell jest niezweryfikowany bez Windows (`flow proof --selfcheck`).
 
@@ -94,7 +105,15 @@ Skopiuj `tools/profiles/custom.json`, ustaw `test_cmd`, `results` (`junit` | `re
 
 ## Historia wersji
 
-Pełna lista i instrukcje odświeżania istniejących projektów: [CHANGELOG.md](CHANGELOG.md).
+Pełna lista i instrukcje odświeżania istniejących projektów: [CHANGELOG_pl.md](CHANGELOG_pl.md).
+
+| Wersja | Co |
+|---|---|
+| niewydane | `supervisor.py`, strażnik przebiegów bez nadzoru; opcjonalny blok PLAN doradcy |
+| 1.0.2 | `strata` i `one-card`: doradcą i eskalacją jest Claude CLI |
+| 1.0.1 | pierwsze publiczne wydanie |
+
+Historia sprzed wydania (prywatny projekt `project_flow_template`):
 
 | Wersja | Co |
 |---|---|

@@ -274,6 +274,8 @@ Reguły asercji (bramka `testgate`, z profilu stosu): co najmniej 2 asercje na t
 
 Kody wyjścia: `0` koniec indeksu lub `--once`, `1` STOP. `AUTOPILOT: DONE` → `flow final`.
 
+Na przebieg, którego nikt nie pilnuje: `python supervisor.py MINUTY` prowadzi autopilota i obsługuje jego zatrzymania (sekcja 27).
+
 ### 7.2 Krok po kroku (interaktywnie)
 
 `flow step` → `flow budget` → `flow red-check` → (dla kroków ze `Spec-tests`: `flow green-check Sxx --solution DIR`, sekcja 22) → `flow run Sxx` (w tle; czekaj `flow wait` — zakończenie ręcznego `flow run` kończy się werdyktem `WORKER_DONE`, exit 8) → `flow gates Sxx` (ścieżki, które były brudne PRZED sesją wykonawcy i się nie zmieniły, nie są mu przypisywane: `not judged (already modified before the worker session started)`) → `flow digest Sxx` (CLEAN: od razu commit; ATTENTION: czytaj tylko wskazane pliki wg `REVIEWER.md` + `flow review Sxx`) → `flow commit Sxx`. Co 5 kroków: `flow gates --build --release`, przegląd zbiorczy (hotspoty, spójność tekstów PL/EN, martwy kod, aktualizacja dokumentacji projektu).
@@ -486,7 +488,7 @@ Szybka droga: `builder/` — silny model (Sonnet/Fable) buduje z Twoich wymagań
 
 ## 20. Migracja z v1 (PowerShell)
 
-Oryginały zachowano w `legacy-v1/` (skrypty .ps1/.sh, runner.py, dokument v1). Odpowiedniki:
+Narzędzia v1 (skrypty .ps1/.sh, runner.py) nie są częścią tego repozytorium. Odpowiedniki:
 
 | v1 | v2 |
 |---|---|
@@ -558,7 +560,7 @@ Limity dostawcy (raport z terenu: darmowy poziom to np. 20 zapytań/DZIEŃ na mo
 
 ### 21.6 Review słabszego modelu
 
-Prompt wymaga, by `[MUST]` miał konkretne wejście lub warunek; jedna powtórka ze ściślejszym promptem; werdykt `UNCLEAR` (odpowiedź ani LGTM, ani format uwag) nie blokuje, ale jest widoczny (`REVIEW: UNCLEAR`) — nigdy ciche LGTM. Cytaty nadal są weryfikowane z kodem. Główną siatką pozostają niezależne bramki (testy, statyczna, mutacje, testy wzorcowe). Pomysł niewdrożony: okresowy przegląd punktu kontrolnego przez Gemini (`reviewer.mode: cli`).
+Prompt wymaga, by `[MUST]` miał konkretne wejście lub warunek; jedna powtórka ze ściślejszym promptem; werdykt `UNCLEAR` (odpowiedź ani LGTM, ani format uwag) nie blokuje, ale jest widoczny (`REVIEW: UNCLEAR`) — nigdy ciche LGTM. Cytaty nadal są weryfikowane z kodem. Główną siatką pozostają niezależne bramki (testy, statyczna, mutacje, testy wzorcowe). Pomysł niewdrożony: okresowy przegląd punktu kontrolnego przez agentowe CLI w chmurze (`reviewer.mode: cli`).
 
 ### 21.7 Push
 
@@ -704,11 +706,11 @@ flow change CHANGES.md                  (albo: flow start --change CHANGES.md  /
   przed pytaniem (nic nie kosztuje): plik jest i coś mówi, autopilot nie działa, jest CLI agenta w PATH, git z CZYSTYM drzewem,
                                      obecny plan się lintuje i NIE MA otwartych kroków, baseline (build + testy) ZIELONY
   runda 1..3 (change.rounds):
-     Gemini  -> tmp/flow/change/out/: STEPS.new.md, spec-tests/Sxx/..., solution/Sxx/... (WZORCOWE rozwiązanie), acceptance/, dod.add.md, NOTES.md
+     planista -> tmp/flow/change/out/: STEPS.new.md, spec-tests/Sxx/..., solution/Sxx/... (WZORCOWE rozwiązanie), acceptance/, dod.add.md, NOTES.md
      maszyna -> struktura -> lint planu -> SANDBOX (kopia projektu z własnym git): dla każdego nowego kroku
                 red-check (zamrożone testy MUSZĄ padać przed krokiem), potem rozwiązanie wzorcowe + zamrożone testy
                 przez WSZYSTKIE bramki autopilota (flow gates Sxx, z pełną regresją) i commit w sandboxie
-     uwagi maszyny wracają do Gemini w pakiecie następnej rundy (poprawia na miejscu)
+     uwagi maszyny wracają do planisty w pakiecie następnej rundy (poprawia na miejscu)
   OK:  kroki dopisane do AGENT/STEPS.md, testy w AGENT/spec-tests/Sxx/, AGENT/CHANGES/NNN-slug.md, wpis w DEVIATIONS.md,
        usunięte AGENT/DONE, jeden commit (razem z plikiem opisu zmiany)
   TY:  czytasz kroki i NOTES.md planisty (założenia, ryzyka, pytania) -> flow plan-approve -> flow start
@@ -769,7 +771,7 @@ Twierdzenia, które okazały się błędne albo częściowo błędne, i lista rz
 ## 26. Jeden lokalny silnik, jeden model, dwie role (`strata`, v2.7)
 
 Preset `strata` (`flow preset strata --apply`, `install.py --preset strata`): lokalny silnik zgodny z API OpenAI (np. Strata, `http://127.0.0.1:8080/v1`) trzyma JEDEN model w pamięci i obsługuje obie role. Nie ma Ollamy, nie ma przełączania modeli
-(`gpu.swap: off`). Warstwy zostają: coder (`worker`) → nadzorca (`supervisor`: review każdego kroku, triage, podpowiedzi) → Gemini (doradca przy blokerze, ostatnia próba kroku). Wspólne są tylko wagi.
+(`gpu.swap: off`). Warstwy zostają: coder (`worker`) → nadzorca (`supervisor`: review każdego kroku, triage, podpowiedzi) → agentowe CLI w chmurze, domyślnie Claude (doradca przy blokerze, ostatnia próba kroku). Wspólne są tylko wagi.
 
 ### 26.1 „Sesje”: co naprawdę jest czym
 
@@ -778,7 +780,7 @@ W szablonie NIE ma sesji po stronie silnika. Każde wywołanie to osobne, bezsta
   narzędzi (do `max_turns`, historia przycinana do `hist_tokens`). Po zakończeniu próby proces znika, a z rozmowy zostaje tylko zapis w `tmp/flow/Sxx-transcript.jsonl`. Kolejna próba zaczyna od zera.
 - **Nadzorca:** w ogóle nie ma rozmowy. Każde wywołanie (`llm.ask`: review, triage, split, plan) to jedno żądanie `system + user` ze świeżym kontekstem; to, co ma wiedzieć (diff, spec, błąd), wkładamy do promptu. Ciągłość zapewniają PLIKI (`STEPS.md`,
   `LOG.md`, notatki prób, podpowiedzi), nie pamięć czatu. To celowe: okno 32K i oszczędność tokenów.
-- **Gemini:** każde uruchomienie CLI to osobne, jednorazowe wywołanie z plikiem zadania (`tmp/flow/Sxx-blocker.md`).
+- **Agentowe CLI w chmurze:** każde uruchomienie CLI to osobne, jednorazowe wywołanie z plikiem zadania (`tmp/flow/Sxx-blocker.md`).
 
 ### 26.2 Co się dzieje przy „przełączeniu” roli
 
@@ -809,7 +811,7 @@ wyjścia na review: domyślne 359 i 381, `high` 319 i 306), a wyższego poziomu 
 
 ### 26.3 Co się pogarsza i czym to równoważymy
 
-Review robi ten sam model, który napisał kod: wyłapuje mniej niż niezależny recenzent. Dlatego Gemini jest warstwą niezależną (doradca przy blokerze, ostatnia próba) i dlatego `advisor.required` jest włączone. Gdy dostaniesz drugi model, wskaż go w `supervisor.model`:
+Review robi ten sam model, który napisał kod: wyłapuje mniej niż niezależny recenzent. Dlatego agentowe CLI w chmurze jest warstwą niezależną (doradca przy blokerze, ostatnia próba) i dlatego `advisor.required` jest włączone. Gdy dostaniesz drugi model, wskaż go w `supervisor.model`:
 reszta konfiguracji zostaje. Projekt z własnym `AGENT/tools/presets/strata.json` zachowuje go do czasu `install.py --update-tools`: porównaj pliki, zanim nadpiszesz.
 
 
@@ -822,3 +824,39 @@ Po pomiarach z 26.2 i 26.2a preset `strata` zmienił się w czterech miejscach (
 - **Rozpoznanie presetu nie zależy od adresu.** `strata` to: oba backendy `openai`, nadzorca na TYM SAMYM `base_url` i modelu co coder (warunek `same_as` w `detect`), `gpu.swap: off`. Silnik za tunelem, na innym porcie albo pod adresem LAN jest więc nadal `strata`
   (wcześniej `flow doctor` pisał „remote”). Dwa różne modele albo dwa różne silniki to nie `strata`. Adres zmieniasz w `worker.base_url` i `supervisor.base_url` (oba takie same).
 - **Brak klucza to `""`, nie `null`:** `null` usuwa klucz z `flow.json` i wraca wbudowane `FLOW_SUPERVISOR_API_KEY`, o którym doctor ostrzegał przy każdym uruchomieniu.
+
+---
+
+## 27. Praca bez nadzoru: `supervisor.py`
+
+`install.py` (także z `--update-tools`) kopiuje `supervisor.py` do głównego folderu projektu; jego logika to `AGENT/tools/flowlib/watchdog.py`. Uruchamia go UŻYTKOWNIK, nie agent. Nie ma własnego modelu: co kilka minut czyta `flow status` i działa według stałych reguł.
+
+```
+python supervisor.py 5              zaglądaj co 5 minut
+python supervisor.py 5 --once       zajrzyj raz i zakończ
+python supervisor.py 5 --dry-run    tylko powiedz, co by zrobił
+  --max-fixes N       rundy advise --hard i zmiany planu na krok (domyślnie 2)
+  --max-rescues N     sesje ratunkowe na 24 h (domyślnie 10)
+  --no-auto-approve   nigdy nie zatwierdzaj planu, który nie był wcześniej zatwierdzony
+  --reset             zapomnij wcześniejsze próby
+```
+
+| Co widzi | Co robi |
+|---|---|
+| działa autopilot albo ręczny worker | nic |
+| autopilot zawieszony (`STALLED`) | `flow stop --kill`, `flow start` |
+| zatrzymany, zostały kroki | `flow start` (ten sam krok na tym samym commicie najwyżej 3 razy, potem ratunek) |
+| plan czeka na zatwierdzenie | `flow plan-approve`, `flow start` |
+| plan nie przechodzi lint | prosi CLI doradcy o bloki PLAN; stosuje wszystkie albo żaden (cały plan musi przejść lint); zatwierdza, startuje |
+| zablokowany krok | `flow advise Sxx --hard`; jeśli dalej stoi, a doradca napisał blok PLAN: `flow amend`, `flow plan-approve`, `flow start` |
+| wszystkie kroki zrobione | `flow final`; gdy przejdzie, strażnik kończy pracę |
+| brudne drzewo, stop poza następnym krokiem, `flow final` nie przechodzi, reguły wyczerpane | **ratunek** |
+| ratunek nie pomaga | powiadomienie (`autopilot.on_stop_cmd`), kolejna próba za 6 h, pilnuje dalej |
+
+**Ratunek** to jedna sesja edytującego agenta CLI (`escalation.cmd`; wymaga `escalation.backend = agent_cli`, czego preset `remote` nie ustawia). Jej praca jest wyrzucana w całości, gdy przepisuje historię, rusza `AGENT/tools/`, `supervisor.py` lub `AGENT/flow.json`, usuwa albo osłabia test lub odhacza zrobiony krok. CLI, które może tylko edytować pliki (Claude z `--permission-mode acceptEdits` bez `--allowedTools`), nie uruchomi poleceń, więc naprawi mniej.
+
+**Co oznacza jego uruchomienie.** Zatwierdza własne zmiany planu i plany czekające na zatwierdzenie. Nigdy nie pushuje ani nie wydaje. Zatrzymanie, o które poprosiłeś (`flow stop`, `AGENT/STOP`), zostaje. Zmieniony przez niego test nie traci przypadków ani asercji, ale liczba nie dowodzi sensu: przejrzyj potem `git log` (`plan: ... repaired by supervisor.py`, `supervisor.py rescue: ...`).
+
+**Czego nie rozwiąże:** wyczerpanego limitu dostawcy, martwego serwera modelu, zablokowanego pulpitu podczas dowodu GUI. Powiadamia i próbuje później.
+
+Log: `tmp/flow/supervisor.log`; pamięć: `tmp/flow/supervisor.json`. Jeden strażnik na projekt.

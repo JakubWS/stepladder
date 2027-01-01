@@ -127,3 +127,11 @@ Version 2 (Python, `flow`) was written on a machine without Ollama, Qwen4 Max, P
 - [ ] (2.9.0) The worker in a loop of failed `replace_in_file` (S38: 90 turns over a missing bracket): after N failed replaces, a hint/enforcement to write the whole file.
 - [ ] (2.9.0) Check on the worker: the Gemini model names from the report (`gemini-3.1-pro-preview`, `gemini-3.8-flash`, ...), a real `dotnet publish` to `RELEASE/<name>-<version>/`, `init.ps1` in PowerShell.
 - [ ] (2.9.0) After the first real run with the log: read `flow-issues.md` from top to bottom and record the conclusions as 2.9.1.
+
+## B9. `supervisor.py` (unreleased; section 27 of the document)
+
+- [x] Seen once on a real Windows project: plan repair by the Claude CLI, plan change from a PLAN block, rescue session, `flow final`. That run found three defects (a dirty tree after a repair, a dirty tree only restarted, a good rescue counted as a failed one), fixed with regression tests.
+- [ ] Rescue and plan repair with the Gemini CLI.
+- [ ] The three fixes in a live run.
+- [ ] Behaviour at an exhausted provider quota and with the model server down (only faked in `selftest/test_watchdog.py`).
+- [ ] Linux and macOS.

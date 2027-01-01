@@ -26,11 +26,23 @@ With `remote` and `one-card` the worker runs in Ollama (`ollama create qwen3-cod
 
 Requirements: Python >= 3.8, git, stack tools (pytest, dotnet, JDK, go, cargo, cmake...), a worker engine (Ollama or an OpenAI-compatible engine). Supervisor: an agentic CLI with a shell (interactive mode) and/or an OpenAI-compatible API endpoint (headless mode). Claude CLI is optional; in `one-card` and `strata` it is the escalation.
 
+## Unattended run: `supervisor.py`
+
+`install.py` puts `supervisor.py` in the project root. It is the user's tool for a run nobody watches: a deterministic watchdog (no model of its own) that reads `flow status` every few minutes and reacts.
+
+```bash
+python supervisor.py 5            # look at the project every 5 minutes
+python supervisor.py 5 --dry-run  # only say what it would do
+```
+
+It restarts a dead or hung autopilot, approves a waiting plan, repairs a plan that no longer lints, runs `flow advise Sxx --hard` on a blocked step, applies the advisor's plan change, runs `flow final`, and hands whatever no rule solves to the editing agent CLI (a *rescue* session whose work is checked by the machine). **Running it is your approval of its plan changes**; it never pushes or releases, and a stop you asked for stays stopped. Full description, options and limits: section 27 of [STEPLADDER.md](STEPLADDER.md).
+
 ## Contents
 
 | Path | Role |
 |---|---|
 | `install.py` | installation in a project (`--update-tools` refreshes only the tools; it also overwrites `AGENT/tools`, so keep your own settings in `flow.json`) |
+| `supervisor.py` | unattended watchdog over the autopilot, copied to the project root (see above) |
 | `tools/flow.py`, `tools/flowlib/` | CLI and modules (check, lint, gates, worker, autopilot, review, advisor, publish, journal, final, doctor...) |
 | `tools/profiles/*.json` | stack profiles — a new stack = a new JSON file |
 | `tools/presets/*.json` | presets (`remote`, `one-card`, `strata`) — overlays on `AGENT/flow.json` |
@@ -41,7 +53,6 @@ Requirements: Python >= 3.8, git, stack tools (pytest, dotnet, JDK, go, cargo, c
 | `builder/` | project builder: prompt + requirements + process description |
 | `selftest/` | tests: core, CLI e2e, autopilot with a mock worker, mock LLM server, presets, advisor, `init.ps1`, journal, publishing; how to run: `todo.md` section B |
 | `CHANGELOG.md` | changes between versions (what to refresh in existing projects) |
-| `legacy-v1/` | the original PowerShell version + the v1 document (untouched) |
 | `todo.md` | what is UNVERIFIED and still to be done on the target machine |
 
 ## Presets
@@ -78,7 +89,7 @@ Description and output contracts: sections 7, 8, 18 of the document; `flow <comm
 - **Blocker advisor (2.5).** A blocker (the same error after error, `SPEC SUSPECT`, a red red-check) does not end the run without a second opinion: `flow start` asks a stronger model (Claude by default), receives the package `tmp/flow/Sxx-blocker.md` and answers with `ADVICE` (HINT / SPEC_DEFECT / ENV); up to 3 rounds. `escalation.models` is a chain of models from the strongest; when the daily limit of one runs out, the session moves to the next. Manually: `flow advise Sxx`. The package contains code fragments and goes to the cloud of the CLI vendor.
 - **Problem journal (2.9).** One file `tmp/flow/flow-issues.md` (outside git, secrets stripped): attempts, stops, state-changing commands, manual entries (`flow issue "text"`). `flow issues` summarizes, `--export FILE` writes a copy for analysing the run and updating the template. The trend metrics `same_fp_steps`, `time_factor` only record (`breakers.advisory`).
 - **Release (2.9).** Binaries ALWAYS go to `./RELEASE/<name>-<version>/` (version from the `VERSION` file): `flow publish [--dry-run]`, and `flow final` does it by itself after a green gate. The previous release is kept when publishing fails. No publish command in the stack = SKIP.
-- **Change after completion (2.6).** Describe the change in a file (`CHANGES.md`: what to change, what not to touch, how you will recognise success) → `flow change CHANGES.md` → Gemini lays out the steps, tests and reference solution, the machine checks them in a copy of the project (red-check, gates, regression; up to 3 rounds) → you read → `flow plan-approve` → `flow start`. Nothing reaches the project without passing validation; the plan is not approved for you (section 24).
+- **Change after completion (2.6).** Describe the change in a file (`CHANGES.md`: what to change, what not to touch, how you will recognise success) → `flow change CHANGES.md` → the planner CLI (`change.cmd`, else the escalation CLI) lays out the steps, tests and reference solution, the machine checks them in a copy of the project (red-check, gates, regression; up to 3 rounds) → you read → `flow plan-approve` → `flow start`. Nothing reaches the project without passing validation; the plan is not approved for you (section 24).
 - **Lessons from field work (2.4).** Full trace of a failed attempt (`tmp/flow/Sxx-attemptN-work/`), `flow recover` / `flow discard`; `flow amend --spec` for unsatisfiable tests; from a compiler message the runner itself appends type declarations and missing `using`/`import`; `DELIVERABLE MISSING`; provider limits (503/429 — retry, daily limit — `LLM_DOWN` with a diagnosis). Verdict for each item: section 22.
 - **Windows desktop applications.** The last stage is a clickable proof (`flow proof`, FlaUI; section 11.1, `tools/proof/README.md`); the scenarios are written by the planner. The PowerShell driver is unverified without Windows (`flow proof --selfcheck`).
 
@@ -95,6 +106,14 @@ Copy `tools/profiles/custom.json`, set `test_cmd`, `results` (`junit` | `regex` 
 ## Version history
 
 Full list and instructions for refreshing existing projects: [CHANGELOG.md](CHANGELOG.md).
+
+| Version | What |
+|---|---|
+| unreleased | `supervisor.py`, the unattended watchdog; optional PLAN block of the advisor |
+| 1.0.2 | `strata` and `one-card`: advisor and escalation are the Claude CLI |
+| 1.0.1 | first public release |
+
+Pre-release history (the private project `project_flow_template`):
 
 | Version | What |
 |---|---|

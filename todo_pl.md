@@ -127,3 +127,11 @@ Wersja 2 (Python, `flow`) została napisana na maszynie bez Ollamy, Qwen4 Max, P
 - [ ] (2.9.0) Worker w pętli nieudanych `replace_in_file` (S38: 90 tur przy brakującym nawiasie): po N nieudanych replace'ach podpowiedź/wymuszenie zapisu całego pliku.
 - [ ] (2.9.0) Sprawdzić na workerze: nazwy modeli Gemini z raportu (`gemini-3.1-pro-preview`, `gemini-3.8-flash`, ...), prawdziwy `dotnet publish` do `RELEASE/<nazwa>-<wersja>/`, `init.ps1` w PowerShellu.
 - [ ] (2.9.0) Po pierwszym prawdziwym przebiegu z dziennikiem: przeczytać `flow-issues.md` od góry do dołu i zapisać wnioski jako 2.9.1.
+
+## B9. `supervisor.py` (niewydane; sekcja 27 dokumentu)
+
+- [x] Widziane raz na prawdziwym projekcie pod Windows: naprawa planu przez Claude CLI, zmiana planu z bloku PLAN, sesja ratunkowa, `flow final`. Ten przebieg wykrył trzy błędy (brudne drzewo po naprawie, brudne drzewo tylko restartowane, udany ratunek liczony jako nieudany), poprawione z testami regresji.
+- [ ] Ratunek i naprawa planu z Gemini CLI.
+- [ ] Te trzy poprawki w przebiegu na żywo.
+- [ ] Zachowanie przy wyczerpanym limicie dostawcy i wyłączonym serwerze modelu (tylko atrapy w `selftest/test_watchdog.py`).
+- [ ] Linux i macOS.
