@@ -43,7 +43,7 @@ Division of labour: the building model (expensive, but one-off) does all the thi
 2. Fill in the `<<...>>` fields. Two sections matter most:
    - **3. Acceptance criteria** — each requirement with an "input → exact result" example.
    - **4. Examples and reference data** — the model computes the values in the tests from them. The more correct input/result pairs and edge cases you give, the less guessing. If you have an existing program or specification that gives reference results, put it in section 5 (source of truth).
-3. Section 10 describes the target machine: the **supervisor mode** (`remote` — a remote model, e.g. Qwen4 Max, or `one-card` — a second local model on the same card with escalation to Gemini CLI; empty = `remote`), the model name in Ollama, the supervisor endpoint and the **name** of the variable holding the key (`remote` only), the supervisor model/escalation/push policy (`one-card` only), the context file of your CLI, the interpreter `python`/`python3`/`py`. Do not enter keys. You can change the mode after the project is built: `flow preset <mode>` (preview) and `--apply`.
+3. Section 10 describes the target machine: the **supervisor mode** (`remote` — a remote model, e.g. Qwen4 Max, or `one-card` — a second local model on the same card with escalation to an agent CLI, Claude by default; `strata` — one local OpenAI-compatible engine for both roles; empty = `remote`), the model name in Ollama, the supervisor endpoint and the **name** of the variable holding the key (`remote` only), the supervisor model/escalation/push policy (`one-card` only), the context file of your CLI, the interpreter `python`/`python3`/`py`. Do not enter keys. You can change the mode after the project is built: `flow preset <mode>` (preview) and `--apply`.
 4. Don't know? Leave it empty or write "default". The model records the assumption in `AGENT/spec/00-assumptions.md` (section "Assumptions made") and in the report — check them.
 
 Hints: one requirement = one verifiable thing; "nice and fast" means nothing to a machine — give a number or an example. What you will judge only by eye (appearance, feel) goes in section 8 — it lands in the Definition of done as `(human)`, i.e. it is left to you.
@@ -82,7 +82,7 @@ From the project directory:
 ```
 ollama create qwen3-coder-32k -f AGENT/Modelfile.qwen      # name as in flow.json → worker.model
 export FLOW_SUPERVISOR_API_KEY=...                         # remote mode: supervisor key (Windows: setx / $env:)
-ollama pull gpt-oss:20b                                    # one-card mode: supervisor model (+ Gemini CLI in PATH)
+ollama pull gpt-oss:20b                                    # one-card mode: supervisor model (+ Claude CLI in PATH)
 python AGENT/tools/flow.py bench --model gpt-oss:20b       # one-card mode: reviewer test on this card (decision whether the model stays)
 python AGENT/tools/flow.py doctor --probe                  # all FAILs fixed; see also section 3.1 of the document (Ollama tuning)
 ```
@@ -101,7 +101,7 @@ The PowerShell driver was not run where the template was created: if `--selfchec
 
 ## Step 5. Start the supervisor
 
-> `one-card` mode: the supervisor (a local model) works INSIDE the autopilot and does not hold a conversation, so you give the same sentence to whoever operates the run — you or a cloud agent (Gemini CLI, Claude Code): after `flow plan-approve` it runs `flow start`, waits with `flow wait` and on a stop reads `flow brief`. You can also run `flow autopilot` yourself in a terminal.
+> `one-card` mode: the supervisor (a local model) works INSIDE the autopilot and does not hold a conversation, so you give the same sentence to whoever operates the run — you or a cloud agent (e.g. Claude Code): after `flow plan-approve` it runs `flow start`, waits with `flow wait` and on a stop reads `flow brief`. You can also run `flow autopilot` yourself in a terminal.
 
 In the project directory run the supervisor CLI (the one whose context file name you gave in section 10 — `AGENTS.md`/`QWEN.md` etc. point it to `START_SUPERVISOR.md`) and say exactly:
 
@@ -151,5 +151,5 @@ At the end: `flow final` (full build, regression, e2e, D coverage) and a report.
 
 - The quality of the requirements determines the quality of the result: the machine checks conformance with tests derived from your examples — it will not check whether the examples are good.
 - The `(human)` items (appearance, feel, stores, licences) are left to you. The clickable proof (desktop applications) checks only what is written in the scenarios, and only behaviour, not appearance; the FlaUI driver is unverified without Windows.
-- The whole mechanism was verified on mock models (Linux, 476 tests); a real run with Qwen3-Coder and Qwen4 Max is to be confirmed on your machine — see `todo.md`, section B2, the item about the builder. Note where the building model made mistakes; that is input for fixes to `PROMPT.md`.
+- The whole mechanism was verified on mock models (604 tests, Windows 11, 14 skipped); a real run with Qwen3-Coder and Qwen4 Max is to be confirmed on your machine — see `todo.md`, section B2, the item about the builder. Note where the building model made mistakes; that is input for fixes to `PROMPT.md`.
 - `PROMPT.md` is plain text: you may adapt it to your working style, but keep the prohibitions from section 1 (secrets, push, plan approval, running the worker).

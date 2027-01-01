@@ -61,7 +61,7 @@ It restarts a dead or hung autopilot, approves a waiting plan, repairs a plan th
 |---|---|---|---|
 | worker | local coder in Ollama | local coder in Ollama | model in an OpenAI-compatible engine |
 | supervisor | remote model (e.g. Qwen4 Max) or agentic CLI | a second local model (`gpt-oss:20b`) on the same card | the same model as the worker |
-| escalation | supervisor model with tools | Claude CLI (4th attempt) | Claude CLI |
+| escalation | off by default (`escalation.enabled: false`) | Claude CLI (4th attempt) | Claude CLI |
 | model swap on the card | no | yes (`gpu.swap`, in the background) | no (one engine, one model) |
 
 Selection: `install.py --preset`, section 10 of the builder requirements, or later `flow preset` (list), `flow preset <mode>` (preview), `flow preset <mode> --apply` (write; then commit). A preset changes only the supervisor settings, `gpu`, `escalation`, `reviewer` and part of `autopilot`. Details and trade-offs: sections 4.0, 21 and 26 of the document.
@@ -101,7 +101,7 @@ Copy `tools/profiles/custom.json`, set `test_cmd`, `results` (`junit` | `regex` 
 
 - Keys/tokens only in environment variables; the tools never print or save them. The output of `git push` is silenced.
 - By default nothing in this template pushes: `flow release --i-understand` is the only way, and the autopilot pushes only after an explicit `autopilot.push` (`step|checkpoint|done`; never `--force`). The worker never pushes.
-- **What is verified:** the full test suite passes on Linux (521/521 in 2.9.1) on mocks: without real worker models, without a .NET compiler, without PowerShell and without Windows. The real Strata engine and Gemini CLI were verified by the user on their own projects, but the Gemini model names in the presets, `dotnet publish`, `init.ps1` and `Pin-Vulnerable*` in PowerShell remain UNVERIFIED; first-attempt success rate and the share of escalations to the cloud were not measured (after 10+ steps: `flow stats`, `flow issues`). On the target machine start with `todo.md` section B.
+- **What is verified:** the full test suite (604 tests, 14 skipped) passes on Windows 11 on mocks: without real worker models and without a .NET compiler (last release-history run on Linux: 521/521 in 2.9.1). The real Strata engine and Gemini CLI were verified by the user on their own projects, but the Gemini model names in the presets, `dotnet publish`, `init.ps1` and `Pin-Vulnerable*` in PowerShell remain UNVERIFIED; first-attempt success rate and the share of escalations to the cloud were not measured (after 10+ steps: `flow stats`, `flow issues`). On the target machine start with `todo.md` section B.
 
 ## Version history
 
@@ -121,7 +121,7 @@ Pre-release history (the private project `project_flow_template`):
 | 2.9.0 | problem journal, advisory circuit breakers, assertion gate for reference tests, publishing to `RELEASE/` |
 | 2.8.0 | `init.ps1` in the project root |
 | 2.7.x | `strata` preset (one OpenAI-compatible engine); 2.7.1: fixes after the first live run |
-| 2.6.1 | fixes from an external static review (`review_hydrogen.md`, `selftest/test_review.py`) |
+| 2.6.1 | fixes from an external static review (`selftest/test_review.py`) |
 | 2.6 | `flow change` |
 | 2.5 | blocker advisor, model chain |
 | 2.4 | lessons from field work |

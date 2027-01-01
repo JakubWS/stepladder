@@ -58,7 +58,7 @@ Połowa blokad w terenie wynikała z PLANU, nie z modelu. Zamrożone testy specy
 
 ## 4. Co zużywa limit modelu chmurowego i co z tym zrobić
 
-Model chmurowy (Gemini CLI) jest używany do: 4. próby kroku (edytuje pliki i dużo czyta), doradcy blokerów (`advisor.rounds`, do 3 na bloker) oraz każdego przeglądu, który skonfigurujesz. Wszystko jest limitowane na model na dzień; gdy mocne modele się wyczerpią, zablokowany krok po prostu czeka.
+Model chmurowy (agentowe CLI; w dostarczanych presetach Claude) jest używany do: 4. próby kroku (edytuje pliki i dużo czyta), doradcy blokerów (`advisor.rounds`, do 3 na bloker) oraz każdego przeglądu, który skonfigurujesz. Wszystko jest limitowane na model na dzień; gdy mocne modele się wyczerpią, zablokowany krok po prostu czeka.
 Dowody z terenu (jedna noc, 41 kroków): z 6 blokad 3 to niemożliwa specyfikacja (gęstość asercji), 1 to przegląd modelem, który nie widział wywołujących, 1 to pętla workera na błędzie składni, 1 to limit. Koder zaliczył większość kroków w próbach 1-3. Zatem lekarstwo leży głównie w PLANIE:
 
 1. Spraw, by próba 1 się udała: dokładne wartości, wzorzec do skopiowania, małe pliki, `Read` ograniczone do tego, co potrzebne.

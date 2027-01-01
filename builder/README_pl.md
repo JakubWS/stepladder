@@ -43,7 +43,7 @@ Podział pracy: model budujący (drogi, ale jednorazowy) robi całe myślenie �
 2. Wypełnij pola `<<...>>`. Najważniejsze są dwie sekcje:
    - **3. Kryteria odbioru** — każde wymaganie z przykładem „wejście → dokładny wynik”.
    - **4. Przykłady i dane wzorcowe** — z nich model liczy wartości w testach. Im więcej poprawnych par wejście/wynik i przypadków brzegowych, tym mniej zgadywania. Jeśli masz istniejący program lub specyfikację dającą wzorcowe wyniki, wpisz ją w sekcji 5 (źródło prawdy).
-3. Sekcja 10 opisuje maszynę docelową: **tryb nadzorcy** (`remote` — zdalny model, np. Qwen4 Max, albo `one-card` — drugi model lokalny na tej samej karcie z eskalacją do Gemini CLI; puste = `remote`), nazwa modelu w Ollamie, endpoint nadzorcy i **nazwa** zmiennej z kluczem (tylko `remote`), model nadzorcy/eskalacja/polityka pushu (tylko `one-card`), plik kontekstu Twojego CLI, interpreter `python`/`python3`/`py`. Nie wpisuj kluczy. Tryb możesz zmienić po zbudowaniu projektu: `flow preset <tryb>` (podgląd) i `--apply`.
+3. Sekcja 10 opisuje maszynę docelową: **tryb nadzorcy** (`remote` — zdalny model, np. Qwen4 Max, albo `one-card` — drugi model lokalny na tej samej karcie z eskalacją do agentowego CLI, domyślnie Claude; `strata` — jeden lokalny silnik zgodny z OpenAI dla obu ról; puste = `remote`), nazwa modelu w Ollamie, endpoint nadzorcy i **nazwa** zmiennej z kluczem (tylko `remote`), model nadzorcy/eskalacja/polityka pushu (tylko `one-card`), plik kontekstu Twojego CLI, interpreter `python`/`python3`/`py`. Nie wpisuj kluczy. Tryb możesz zmienić po zbudowaniu projektu: `flow preset <tryb>` (podgląd) i `--apply`.
 4. Nie wiesz? Zostaw puste albo napisz „domyślnie”. Model zapisze założenie w `AGENT/spec/00-assumptions.md` (sekcja „Assumptions made”) i w raporcie — sprawdź je.
 
 Wskazówki: jedno wymaganie = jedna sprawdzalna rzecz; „ładnie i szybko” nic nie znaczy dla maszyny — podaj liczbę lub przykład. To, co ocenisz tylko okiem (wygląd, odczucia), wpisz w sekcji 8 — trafi do Definition of done jako `(human)`, czyli zostanie dla Ciebie.
@@ -82,7 +82,7 @@ Z katalogu projektu:
 ```
 ollama create qwen3-coder-32k -f AGENT/Modelfile.qwen      # nazwa jak w flow.json → worker.model
 export FLOW_SUPERVISOR_API_KEY=...                         # tryb remote: klucz nadzorcy (Windows: setx / $env:)
-ollama pull gpt-oss:20b                                    # tryb one-card: model nadzorcy (+ Gemini CLI w PATH)
+ollama pull gpt-oss:20b                                    # tryb one-card: model nadzorcy (+ Claude CLI w PATH)
 python AGENT/tools/flow.py bench --model gpt-oss:20b       # tryb one-card: test recenzenta na tej karcie (decyzja, czy model zostaje)
 python AGENT/tools/flow.py doctor --probe                  # wszystkie FAIL naprawione; zobacz też sekcję 3.1 dokumentu (strojenie Ollamy)
 ```
@@ -101,7 +101,7 @@ Sterownik PowerShell nie był uruchomiony tam, gdzie powstał szablon: jeśli `-
 
 ## Krok 5. Uruchom nadzorcę
 
-> Tryb `one-card`: nadzorca (lokalny model) pracuje WEWNĄTRZ autopilota i nie prowadzi rozmowy, więc to samo zdanie dajesz temu, kto obsługuje przebieg — Tobie albo agentowi w chmurze (Gemini CLI, Claude Code): po `flow plan-approve` uruchamia `flow start`, czeka `flow wait` i przy zatrzymaniu czyta `flow brief`. Możesz też uruchomić `flow autopilot` sam w terminalu.
+> Tryb `one-card`: nadzorca (lokalny model) pracuje WEWNĄTRZ autopilota i nie prowadzi rozmowy, więc to samo zdanie dajesz temu, kto obsługuje przebieg — Tobie albo agentowi w chmurze (np. Claude Code): po `flow plan-approve` uruchamia `flow start`, czeka `flow wait` i przy zatrzymaniu czyta `flow brief`. Możesz też uruchomić `flow autopilot` sam w terminalu.
 
 W katalogu projektu uruchom CLI nadzorcy (ten, którego nazwę pliku kontekstu podałeś w sekcji 10 — `AGENTS.md`/`QWEN.md` itd. wskazują mu `START_SUPERVISOR.md`) i powiedz dokładnie:
 
@@ -151,5 +151,5 @@ Na końcu: `flow final` (pełny build, regresja, e2e, pokrycie D-ów) i raport. 
 
 - Jakość wymagań wyznacza jakość wyniku: maszyna sprawdza zgodność z testami, które wynikają z Twoich przykładów — nie sprawdzi, czy przykłady są dobre.
 - Pozycje `(human)` (wygląd, odczucia, sklepy, licencje) zostają dla Ciebie. Dowód klikalny (aplikacje okienkowe) sprawdza tylko to, co jest zapisane w scenariuszach, i tylko po stronie zachowania, nie wyglądu; sterownik FlaUI jest niezweryfikowany bez Windows.
-- Cały mechanizm został zweryfikowany na atrapach modeli (Linux, 476 testów); prawdziwy przebieg z Qwen3-Coder i Qwen4 Max jest do potwierdzenia na Twojej maszynie — zob. `todo.md`, sekcja B2, punkt o budowniczym. Zapisz, gdzie model budujący się mylił; to wsad do poprawek `PROMPT.md`.
+- Cały mechanizm został zweryfikowany na atrapach modeli (604 testy, Windows 11, 14 pominiętych); prawdziwy przebieg z Qwen3-Coder i Qwen4 Max jest do potwierdzenia na Twojej maszynie — zob. `todo.md`, sekcja B2, punkt o budowniczym. Zapisz, gdzie model budujący się mylił; to wsad do poprawek `PROMPT.md`.
 - `PROMPT.md` jest zwykłym tekstem: możesz go dopasować do swojego stylu pracy, ale zachowaj zakazy z sekcji 1 (sekrety, push, zatwierdzanie planu, uruchamianie wykonawcy).

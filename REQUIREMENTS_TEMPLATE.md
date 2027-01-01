@@ -10,7 +10,7 @@ Delete the hints in italics. Items marked (must) are required; the rest may be "
 ## 2. Platform and stack (must)
 - Target OS / device / runtime:
 - Language and framework (or "architect chooses; constraints: ..."):
-- Installed on the build machine (worker): *tools, SDK versions, services (database, share), CLIs (e.g. `gemini`, `7z`)*
+- Installed on the build machine (worker): *tools, SDK versions, services (database, share), CLIs (e.g. `claude`, `7z`)*
 - Offline or network allowed:
 
 ## 3. Functional requirements (must)

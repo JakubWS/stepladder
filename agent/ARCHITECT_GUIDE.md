@@ -58,7 +58,7 @@ Half of the field blockades were caused by the PLAN, not by the model. Frozen sp
 
 ## 4. What costs cloud-model quota, and what to do about it
 
-The cloud model (Gemini CLI) is used for: the 4th attempt of a step (it edits files and reads a lot), the blocker advisor (`advisor.rounds`, up to 3 per blocker), and any review you configure. All of it is limited per model per day; when the strong models are out, a blocked step simply waits.
+The cloud model (the agent CLI; Claude in the shipped presets) is used for: the 4th attempt of a step (it edits files and reads a lot), the blocker advisor (`advisor.rounds`, up to 3 per blocker), and any review you configure. All of it is limited per model per day; when the strong models are out, a blocked step simply waits.
 Field evidence (one night, 41 steps): of the 6 blockades, 3 were an impossible spec (assertion density), 1 a model review that did not see the callers, 1 a worker loop on a syntax error, 1 quota. The coder passed most steps on attempt 1-3. So the cure is mostly in the PLAN:
 
 1. Make attempt 1 succeed: exact values, a pattern to copy, small files, `Read` limited to what is needed.

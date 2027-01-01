@@ -10,7 +10,7 @@ Usuń podpowiedzi napisane kursywą. Pozycje oznaczone (must) są wymagane; pozo
 ## 2. Platforma i stos (must)
 - Docelowy system operacyjny / urządzenie / środowisko uruchomieniowe:
 - Język i framework (albo „wybiera architekt; ograniczenia: ..."):
-- Zainstalowane na maszynie budującej (worker): *narzędzia, wersje SDK, usługi (baza danych, udział sieciowy), CLI (np. `gemini`, `7z`)*
+- Zainstalowane na maszynie budującej (worker): *narzędzia, wersje SDK, usługi (baza danych, udział sieciowy), CLI (np. `claude`, `7z`)*
 - Tryb offline czy dozwolona sieć:
 
 ## 3. Wymagania funkcjonalne (must)

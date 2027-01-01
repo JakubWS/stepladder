@@ -3,6 +3,7 @@
 Wersja 2 (Python, `flow`) została napisana na maszynie bez Ollamy, Qwen4 Max, PowerShella i bez toolchainów stosów — i potem przetestowana na Linuksie tym, co da się bez modeli i Windowsa (sekcja A0). Zadania z dawnej listy, które dało się wykonać pisząc kod, są zrobione (sekcja A). To, co wymaga uruchomienia, ma gotowe narzędzia (sekcja B) — zostaje tylko je odpalić na docelowym setupie i wpisać wyniki.
 
 ## A0. Zweryfikowane uruchomieniem (Linux, Python 3.10)
+- [x] Windows 11, 2027-01-01: pełny zestaw, 604 testy, OK (14 pominiętych).
 - [x] `python -m unittest discover -s selftest` — 476/476 w wersji 2.7.1 (471 z 2.7.0 + 5 nowych w `test_presets.py`: limity, pusty klucz, rozpoznanie niezależne od adresu; 461 z 2.6.1 + 10 z 2.7.0: preset `strata`; 305 z 2.4 + 58 z doradcy 2.5 + 50 z `flow change` 2.6 + 48 z przeglądu 2.6.1, `test_review.py`; ostatni pełny przebieg na świeżej kopii; poniżej opis stanu z 2.4: 305/305, także z `-W error::ResourceWarning`; w tym 68 z wersji 2.0, 34 z trybu `one-card`, 21 z presetów i 59 z poprawek z terenu): rdzeń, CLI e2e, autopilot z atrapą wykonawcy, `test_worker_mock.py` (14 testów: pętla wykonawcy, polityka blokad, STUCK, fallback `<function=…>`, LLM_DOWN, eskalacja po ścisłym OpenAI wire, autopilot z prawdziwą pętlą, plan outline→expand→repair, split, review z weryfikacją cytatów, `doctor --probe`, triage).
 - [x] Ekonomia tokenów nadzorcy (`test_economy.py`, 22 testy): `brief`/`digest`/`resume`/`manual`, polityka review `risk`, selektywny triage, licznik tokenów + `budget_tokens`, lint przypadków testowych, stały prefiks promptów planowania. Znalezione i naprawione przy okazji: nieobsłużony `LLMError` z auto-splitu w autopilocie (crash zamiast STOP); diff dla noty triage pomijał nowe (nieśledzone) pliki; digest liczył pliki księgowe `AGENT/`.
 - [x] Wersja 2.1 (`test_robust.py` 14, `test_quality.py` 8, `test_mutation.py` 8, `test_supervision.py` 19, `test_phase3.py` 19): zamek + odzyskiwanie po awarii, strażnik kontekstu, flaky, analiza statyczna, mutacje, pokrycie wymagań, testy wzorcowe, niezmienniki, bezpieczniki, SPEC SUSPECT, kontekst w notach, `plan-approve --through`, powiadomienia, `watch`, `report`, `amend`, `ready --handoff`, piaskownica `bwrap` (na prawdziwym `bwrap`), znacznik wersji. Znalezione uruchomieniem: `--tmpfs /tmp` zasłaniał projekt leżący w `/tmp` (kolejność montowania `bwrap`), pułapka `clip(x, N, 0)` zwracająca cały tekst.
@@ -26,7 +27,7 @@ Wersja 2 (Python, `flow`) została napisana na maszynie bez Ollamy, Qwen4 Max, P
 
 ## B. Do uruchomienia na docelowej maszynie (kolejność)
 1. `python selftest/test_platform.py` — PIERWSZE na Windows: zabijanie drzewa procesów, `pid_alive`, zamek, EOL/BOM, `gradlew.bat`.
-2. `python -m unittest discover -s selftest -v` (476 testów; na Linuksie zielone) — rdzeń + `test_e2e.py` (sekcja 17 dokumentu: zielony/czerwony/zero testów, sizes, lint, release REFUSED, bramki chronione/Files/sekret, status) + `test_autopilot.py` (a: pass+commit, b: 3×fail+rollback+STOP, c: plik STOP, d: brudne drzewo).
+2. `python -m unittest discover -s selftest -v` (604 testy; na Windows 11 zielone, 14 pominiętych) — rdzeń + `test_e2e.py` (sekcja 17 dokumentu: zielony/czerwony/zero testów, sizes, lint, release REFUSED, bramki chronione/Files/sekret, status) + `test_autopilot.py` (a: pass+commit, b: 3×fail+rollback+STOP, c: plik STOP, d: brudne drzewo).
 3. `python selftest/stack_matrix.py` (python, python-unittest, node, c-make już OK; zostają go, rust, dotnet, gradle, maven, c/cmake, php, ruby, bats) — dla każdego zainstalowanego stosu: green/red/empty na prawdziwym wyjściu narzędzi (dotnet, rust, go_json, junit gradle/maven, node TAP, ctest, make). Fixtures pisane z pamięci — czerwony wiersz może być błędem fixture'a, nie narzędzi.
 4. `python install.py <pusty-projekt> --stack <stos>` → `flow doctor --probe` (wykonawca i nadzorca żywe).
 5. Krótki prawdziwy krok na `qwen3-coder-32k` (`flow run S01` na trywialnym planie) i `flow replay` — kalibracja `num_predict`, `hist_tokens`, `max_turns`.
@@ -128,7 +129,7 @@ Wersja 2 (Python, `flow`) została napisana na maszynie bez Ollamy, Qwen4 Max, P
 - [ ] (2.9.0) Sprawdzić na workerze: nazwy modeli Gemini z raportu (`gemini-3.1-pro-preview`, `gemini-3.8-flash`, ...), prawdziwy `dotnet publish` do `RELEASE/<nazwa>-<wersja>/`, `init.ps1` w PowerShellu.
 - [ ] (2.9.0) Po pierwszym prawdziwym przebiegu z dziennikiem: przeczytać `flow-issues.md` od góry do dołu i zapisać wnioski jako 2.9.1.
 
-## B9. `supervisor.py` (niewydane; sekcja 27 dokumentu)
+## B10. `supervisor.py` (niewydane; sekcja 27 dokumentu)
 
 - [x] Widziane raz na prawdziwym projekcie pod Windows: naprawa planu przez Claude CLI, zmiana planu z bloku PLAN, sesja ratunkowa, `flow final`. Ten przebieg wykrył trzy błędy (brudne drzewo po naprawie, brudne drzewo tylko restartowane, udany ratunek liczony jako nieudany), poprawione z testami regresji.
 - [ ] Ratunek i naprawa planu z Gemini CLI.

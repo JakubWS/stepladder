@@ -3,6 +3,7 @@
 Version 2 (Python, `flow`) was written on a machine without Ollama, Qwen4 Max, PowerShell or the stack toolchains — and then tested on Linux with whatever could be done without models and Windows (section A0). The tasks from the old list that could be done by writing code are finished (section A). Whatever requires actually running has ready-made tools (section B) — all that remains is to run them on the target setup and record the results.
 
 ## A0. Verified by running (Linux, Python 3.10)
+- [x] Windows 11, 2027-01-01: the full suite, 604 tests, OK (14 skipped).
 - [x] `python -m unittest discover -s selftest` — 476/476 in version 2.7.1 (471 from 2.7.0 + 5 new in `test_presets.py`: limits, empty key, detection independent of the address; 461 from 2.6.1 + 10 from 2.7.0: the `strata` preset; 305 from 2.4 + 58 from the 2.5 advisor + 50 from `flow change` 2.6 + 48 from the 2.6.1 review, `test_review.py`; the last full run on a fresh copy; the description of the 2.4 state follows: 305/305, also with `-W error::ResourceWarning`; including 68 from version 2.0, 34 from `one-card` mode, 21 from presets and 59 from the field fixes): core, CLI e2e, autopilot with a mock executor, `test_worker_mock.py` (14 tests: executor loop, blocking policy, STUCK, `<function=…>` fallback, LLM_DOWN, escalation over strict OpenAI wire, autopilot with the real loop, outline→expand→repair planning, split, review with quote verification, `doctor --probe`, triage).
 - [x] Supervisor token economy (`test_economy.py`, 22 tests): `brief`/`digest`/`resume`/`manual`, the `risk` review policy, selective triage, token counter + `budget_tokens`, test-case lint, fixed prefix of the planning prompts. Found and fixed along the way: unhandled `LLMError` from the auto-split in the autopilot (crash instead of STOP); the diff for the triage note skipped new (untracked) files; the digest counted the `AGENT/` bookkeeping files.
 - [x] Version 2.1 (`test_robust.py` 14, `test_quality.py` 8, `test_mutation.py` 8, `test_supervision.py` 19, `test_phase3.py` 19): lock + crash recovery, context guard, flaky, static analysis, mutations, requirement coverage, model tests, invariants, circuit breakers, SPEC SUSPECT, context in notes, `plan-approve --through`, notifications, `watch`, `report`, `amend`, `ready --handoff`, the `bwrap` sandbox (on a real `bwrap`), version marker. Found by running: `--tmpfs /tmp` covered a project located in `/tmp` (`bwrap` mount order), the `clip(x, N, 0)` trap returning the whole text.
@@ -26,7 +27,7 @@ Version 2 (Python, `flow`) was written on a machine without Ollama, Qwen4 Max, P
 
 ## B. To run on the target machine (in order)
 1. `python selftest/test_platform.py` — FIRST on Windows: killing the process tree, `pid_alive`, lock, EOL/BOM, `gradlew.bat`.
-2. `python -m unittest discover -s selftest -v` (476 tests; green on Linux) — core + `test_e2e.py` (section 17 of the document: green/red/zero tests, sizes, lint, release REFUSED, protected/Files/secret gates, status) + `test_autopilot.py` (a: pass+commit, b: 3×fail+rollback+STOP, c: STOP file, d: dirty tree).
+2. `python -m unittest discover -s selftest -v` (604 tests; green on Windows 11, 14 skipped) — core + `test_e2e.py` (section 17 of the document: green/red/zero tests, sizes, lint, release REFUSED, protected/Files/secret gates, status) + `test_autopilot.py` (a: pass+commit, b: 3×fail+rollback+STOP, c: STOP file, d: dirty tree).
 3. `python selftest/stack_matrix.py` (python, python-unittest, node, c-make already OK; remaining: go, rust, dotnet, gradle, maven, c/cmake, php, ruby, bats) — for each installed stack: green/red/empty on the real tool output (dotnet, rust, go_json, junit gradle/maven, node TAP, ctest, make). Fixtures written from memory — a red row may be a fixture bug, not a tool bug.
 4. `python install.py <empty-project> --stack <stack>` → `flow doctor --probe` (executor and supervisor live).
 5. A short real step on `qwen3-coder-32k` (`flow run S01` on a trivial plan) and `flow replay` — calibration of `num_predict`, `hist_tokens`, `max_turns`.
@@ -128,7 +129,7 @@ Version 2 (Python, `flow`) was written on a machine without Ollama, Qwen4 Max, P
 - [ ] (2.9.0) Check on the worker: the Gemini model names from the report (`gemini-3.1-pro-preview`, `gemini-3.8-flash`, ...), a real `dotnet publish` to `RELEASE/<name>-<version>/`, `init.ps1` in PowerShell.
 - [ ] (2.9.0) After the first real run with the log: read `flow-issues.md` from top to bottom and record the conclusions as 2.9.1.
 
-## B9. `supervisor.py` (unreleased; section 27 of the document)
+## B10. `supervisor.py` (unreleased; section 27 of the document)
 
 - [x] Seen once on a real Windows project: plan repair by the Claude CLI, plan change from a PLAN block, rescue session, `flow final`. That run found three defects (a dirty tree after a repair, a dirty tree only restarted, a good rescue counted as a failed one), fixed with regression tests.
 - [ ] Rescue and plan repair with the Gemini CLI.

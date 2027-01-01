@@ -28,12 +28,12 @@ Zasada nadrzędna: **decydują kompilator, testy i skrypty, nie deklaracje model
 | `SUPERVISOR.md` | nadzorca | podręcznik operacyjny: komendy, fazy, procedura blokady, raportowanie |
 | `PLANNER.md` | nadzorca, `flow plan` | szablon kroku, reguły rozmiaru i kolejności, antywzorce |
 | `REVIEWER.md` | nadzorca | lista kontrolna własnego review |
-| `START.md`, `RULES.md`, `HINTS.md` | wykonawca (każda sesja) | protokół 9 punktów, twarde zasady + reguły stosu, krótkie "nie rób X" po awariach |
+| `START.md`, `RULES.md`, `HINTS.md` | wykonawca (każda sesja) | protokół workera, twarde zasady + reguły stosu, krótkie "nie rób X" po awariach |
 | `spec/00-assumptions.md`, `spec/01-architecture.md` | nadzorca; wykonawca tylko gdy krok wskazuje | założenia, definicja ukończenia, stos, warstwy |
 | `STEPS.md` | nadzorca, runner | indeks `[ ]/[x]` + sekcje kroków |
 | `STATE.md`, `LOG.md` | wszyscy (generowane przez narzędzia) | stan, jedna linia na krok |
 | `DEVIATIONS.md` | nadzorca | świadome odstępstwa od specyfikacji |
-| `flow.json` | narzędzia | cała konfiguracja (sekcja 5.3) |
+| `flow.json` | narzędzia | cała konfiguracja (sekcja 4.2) |
 | `acceptance/` | bramki | testy akceptacyjne pisane przez AN, tylko do odczytu dla wykonawcy |
 
 W katalogu głównym projektu `install.py` zakłada `AGENTS.md` i `QWEN.md` (te same 12 linii) — agentowy CLI nadzorcy załaduje je sam i trafi na `AGENT/SUPERVISOR.md`. Jeśli Twój CLI używa innej nazwy pliku kontekstu, skopiuj go.
@@ -100,7 +100,7 @@ Wspólne dla obu silników:
 ## 4. Instalacja i struktura
 
 ```
-python install.py <katalog-projektu> --stack <profil> [--project Nazwa] [--preset remote|one-card]
+python install.py <katalog-projektu> --stack <profil> [--project Nazwa] [--preset remote|one-card|strata]
 ```
 Tworzy `AGENT/` (tools, podręczniki, flow.json, szablony spec), `AGENTS.md` + `QWEN.md`, wpisy `.gitignore`, `git init` (jeśli trzeba). Istniejące pliki zostają (`--force` nadpisuje; `--update-tools` odświeża tylko `AGENT/tools/`). Potem: `python AGENT/tools/flow.py doctor`.
 
@@ -135,7 +135,7 @@ Szablon ma trzy tryby pracy, wybierane jednym parametrem — przy instalacji (`i
 | silnik wykonawcy | Strata (OpenAI-compatible, `127.0.0.1:8080/v1`), `qwen4-35b-a3b-compact`, 32K | Ollama (`qwen3-coder-32k`) | Ollama (`qwen3-coder-32k`) |
 | nadzorca | TEN SAM model lokalny w osobnej roli (świeży kontekst, własne ustawienia); bez wymiany modeli | silny model zdalny (np. Qwen4 Max przez API zgodne z OpenAI) lub agentowe CLI | drugi model LOKALNY (`gpt-oss:20b`) w tej samej Ollamie, wymieniany z wykonawcą na jednej karcie |
 | kto prowadzi obieg | autopilot; człowiek lub agent startuje, obserwuje i obsługuje zatrzymania | nadzorca-agent (interaktywnie lub `flow start`/`wait`) | autopilot; człowiek lub agent w chmurze startuje, obserwuje i obsługuje zatrzymania |
-| doradca i eskalacja | agentowe CLI w chmurze (domyślnie Claude; w projektach także Gemini z łańcuchem modeli albo Abacus.AI): rady przy blokadzie (sekcja 23) i ostatnie próby kroku; `advisor.required` | model nadzorcy z narzędziami (`escalation` rola) | Claude CLI (zewnętrzny agent edytujący drzewo) jako czwarta próba |
+| doradca i eskalacja | agentowe CLI w chmurze (domyślnie Claude; w projektach także Gemini z łańcuchem modeli albo Abacus.AI): rady przy blokadzie (sekcja 23) i ostatnie próby kroku; `advisor.required` | domyślnie wyłączone (`escalation.enabled: false`); po włączeniu model nadzorcy z narzędziami (rola `escalation`) albo agentowe CLI | Claude CLI (zewnętrzny agent edytujący drzewo) jako czwarta próba |
 | review | przed każdym commitem, blokujące (recenzent = model wykonawcy, więc słabszy; niezależną warstwą jest doradca w chmurze) | wg `reviewer.when` (domyślnie przy ryzyku) | przed każdym commitem (lokalny model jest słabszy) |
 | koszt/wymagania | brak kosztu API modelu lokalnego; działający silnik Strata z modelem i agentowe CLI w PATH; Ollama niepotrzebna | klucz API, sieć; plan i review są mocne | brak kosztu API; potrzeba `ollama pull gpt-oss:20b` (~13 GB) i Claude CLI; recenzent słabszy — mierz `flow bench` |
 | kiedy wybrać | jeden mocny model lokalny na stałe w pamięci, praca bez człowieka w pętli | gdy masz dostęp do mocnego modelu i zależy Ci na jakości planu/review | gdy nie chcesz zależeć od zdalnego modelu, a karta nie mieści dwóch modeli naraz |
@@ -475,7 +475,7 @@ Szybka droga: `builder/` — silny model (Sonnet/Fable) buduje z Twoich wymagań
 
 ## 19. Otwarte punkty i ograniczenia
 
-- Stan weryfikacji (Linux, bez Ollamy/Qwen4 Max/Windows): ZWERYFIKOWANE uruchomieniem — `python -m unittest discover -s selftest` (191 testów: rdzeń, CLI e2e, autopilot z atrapą wykonawcy, pętla wykonawcy i role nadzorcy na atrapie serwera LLM z walidacją formatu OpenAI, ekonomia tokenów, odporność (zamek, odzyskiwanie, strażnik kontekstu, flaky), bramki jakości (statyczna, mutacje, wymagania, testy wzorcowe), nadzór mechaniczny (niezmienniki, bezpieczniki, SPEC SUSPECT, kontekst w notach), `watch`/`report`/`amend`/`ready`, piaskownica `bwrap` na prawdziwym programie), `stack_matrix.py` zielony/czerwony/zero testów dla python, python-unittest, node, c-make. NIEZWERYFIKOWANE: ścieżki Windows (`test_platform.py`; w tym odłączony start, `taskkill`, odczyt linii poleceń procesu i `SIGBREAK` watchera), parsery go/rust/dotnet/gradle/maven/ctest/php/ruby/bats na prawdziwym wyjściu narzędzi, prawdziwe zachowanie qwen3-coder (format tool-calli, kalibracja, semantyka `prompt_eval_count` przy cache promptu, tok/s i podział GPU/CPU), Qwen4 Max, flagi CLI recenzenta, obecność `ruff` i wyniki/czasy mutacji na prawdziwych projektach, piaskownica `docker`, powiadomienia na Twoim systemie. Lista i kolejność: `todo.md`, `selftest/TARGET_MACHINE_PROMPT.md`.
+- Stan weryfikacji (Linux, bez Ollamy/Qwen4 Max/Windows): ZWERYFIKOWANE uruchomieniem — `python -m unittest discover -s selftest` (wtedy 191 testów; dziś zestaw ma 604 testy i przechodzi na Windows 11, 14 pominiętych: rdzeń, CLI e2e, autopilot z atrapą wykonawcy, pętla wykonawcy i role nadzorcy na atrapie serwera LLM z walidacją formatu OpenAI, ekonomia tokenów, odporność (zamek, odzyskiwanie, strażnik kontekstu, flaky), bramki jakości (statyczna, mutacje, wymagania, testy wzorcowe), nadzór mechaniczny (niezmienniki, bezpieczniki, SPEC SUSPECT, kontekst w notach), `watch`/`report`/`amend`/`ready`, piaskownica `bwrap` na prawdziwym programie), `stack_matrix.py` zielony/czerwony/zero testów dla python, python-unittest, node, c-make. NIEZWERYFIKOWANE: ścieżki Windows (`test_platform.py`; w tym odłączony start, `taskkill`, odczyt linii poleceń procesu i `SIGBREAK` watchera), parsery go/rust/dotnet/gradle/maven/ctest/php/ruby/bats na prawdziwym wyjściu narzędzi, prawdziwe zachowanie qwen3-coder (format tool-calli, kalibracja, semantyka `prompt_eval_count` przy cache promptu, tok/s i podział GPU/CPU), Qwen4 Max, flagi CLI recenzenta, obecność `ruff` i wyniki/czasy mutacji na prawdziwych projektach, piaskownica `docker`, powiadomienia na Twoim systemie. Lista i kolejność: `todo.md`, `selftest/TARGET_MACHINE_PROMPT.md`.
 - Dowód GUI (sekcja 11.1): część w Pythonie (lint scenariuszy, runner, pętla naprawcza, brama w `final`, higiena procesów) ZWERYFIKOWANA na Linuksie z atrapą sterownika (`selftest/test_proof.py`); sterownik `flaui_driver.ps1`, aplikacja demo i sam FlaUI NIE — wymagają `proof --selfcheck` na Windows z interaktywnym pulpitem (`todo.md` B2, `selftest/TARGET_MACHINE_PROMPT.md` krok 17). Nie ma jeszcze scenariuszy-punktów kontrolnych (uruchamianych po konkretnym kroku, zanim plan się skończy) — dowód biegnie dopiero po ostatnim kroku.
 - Odstępstwo od pierwotnego pomysłu: zamiast "czystego checkoutu w git worktree" (psuje się przy `node_modules`/venv) niezmiennik po commicie sprawdza, czy nie powstały pliki źródłowe ignorowane przez git — to je ujawnia, bez kosztu worktree.
 - Liczby (90 tur, 23k tokenów historii, 5 plików, 200/40 linii) pochodzą z projektów Kotlin/PowerShell; w nowym stosie kalibruj je pierwszymi 3–5 krokami (`flow stats`) i zapisz korekty tutaj.
@@ -552,7 +552,7 @@ Oba pliki modeli mieszczą się w cache stron RAM (64 GB), więc powrót to ład
 - Rozważone i odrzucone: `devstral-small` 24B (za duży na 10 GB), `phi4:14b`, `gemma3:12b` (słabsze w recenzji kodu wg mojej wiedzy). Wiedza o modelach może być nieaktualna.
 - Weryfikacja na Twojej karcie: `flow bench --model gpt-oss:20b --model qwen3:14b` (8 plików z wstrzykniętym błędem + 4 poprawne wabiki; wynik `caught`/`false_alarms`/`unclear`/`avg_sec`/`load_sec`). To test dolnej granicy, nie dowód jakości na prawdziwych krokach.
 
-### 21.5 Eskalacja do Gemini CLI (`escalation.backend: "agent_cli"`)
+### 21.5 Eskalacja do zewnętrznego agenta CLI (`escalation.backend: "agent_cli"`)
 
 `cmd` zawiera `{prompt}` albo `{task_file}` (`prompt_via: arg|stdin`); preset: `claude --model claude-sonnet-5-6 --effort medium --permission-mode acceptEdits --print` z `prompt_via: stdin` (doradca: to samo z `--permission-mode plan`). Gemini CLI, o którym mowa niżej i w sekcjach 21-24, nadal działa, gdy ustawisz je w `escalation.cmd`. Zadanie (`tmp/flow/Sxx-escalation-task.md`) zawiera twarde reguły (zmieniać tylko pliki z `Files`; bez poleceń git zmieniających stan, bez instalacji pakietów i sieci; nie osłabiać ani nie pomijać testów), opis kroku, noty i ścieżki dowodów. Strażnik HEAD cofa commit, który agent mimo zakazu zrobił (`git reset --mixed`). `PASS` oznacza tylko "CLI skończyło"; decydują bramki i review. Brak binarki → ostrzeżenie i powrót do lokalnego wykonawcy; `flow doctor` ostrzega przed trybami yolo/bypass.
 
@@ -627,7 +627,7 @@ Prompt wymaga, by `[MUST]` miał konkretne wejście lub warunek; jedna powtórka
 
 ### 22.4 Czego nie zmierzono
 
-Nic z tego nie było uruchomione z prawdziwym modelem, kompilatorem .NET, Gemini CLI ani na Windows. Skuteczność `context.inject` na prawdziwych komunikatach kompilatora, efekt `autopilot.retry_from` na odsetek zdanych kroków, flagi i komunikaty o limitach Gemini CLI oraz breakaway z job object — `todo.md` B4. Plik `worflow_issues.md` zostaje w katalogu szablonu jako źródło (bez zmian).
+Nic z tego nie było uruchomione z prawdziwym modelem, kompilatorem .NET, Gemini CLI ani na Windows. Skuteczność `context.inject` na prawdziwych komunikatach kompilatora, efekt `autopilot.retry_from` na odsetek zdanych kroków, flagi i komunikaty o limitach Gemini CLI oraz breakaway z job object — `todo.md` B4. Sam raport (`worflow_issues.md`) jest prywatny i nie należy do repozytorium.
 
 
 ## 23. Doradca blokerów i łańcuch modeli (v2.5)
@@ -659,7 +659,7 @@ flow start
 
 1. Przebieg **nie kończy się po cichu**: każdy raport stopu ma sekcję `## Advisor` — co zapytano i co odpowiedziano, albo `NOT consulted ... <powód>` (doradca wyłączony / brak CLI / to nie bloker kodu).
 2. Pierwsze linie każdego przebiegu (i `flow start`, `flow doctor`) mówią `ADVISOR: ON|OFF - <dlaczego>`. Wpis `escalation` w `attempt_plan`, który nie może być eskalacją, jest ogłaszany (`WARN` + zdarzenie `escalation_downgraded`).
-3. `advisor.required: true` (preset `one-card` je ustawia) → `flow start` i autopilot **odmawiają startu**, gdy doradca nie działa (wyłączony, brak CLI w PATH). Nie ma „cichego” przebiegu bez drugiej opinii.
+3. `advisor.required: true` (presety `one-card` i `strata` je ustawiają) → `flow start` i autopilot **odmawiają startu**, gdy doradca nie działa (wyłączony, brak CLI w PATH). Nie ma „cichego” przebiegu bez drugiej opinii.
 4. Blokery niewykonalne dla wykonawcy (test, środowisko) **nie palą prób** — kończą się diagnozą.
 Czego NIE da się zagwarantować: że porada Gemini jest dobra (dlatego bramki, 3 rundy i dossier), ani że zawsze jest limit na modelu.
 
@@ -672,7 +672,7 @@ W planie Gemini jest kilka modeli, a najmocniejsze mają najmniejszą kwotę. `e
 | klucz | domyślnie | znaczenie |
 |---|---|---|
 | `advisor.mode` | `auto` | `auto` = działa, gdy jest CLI agenta w PATH; `off` = nigdy |
-| `advisor.required` | `false` (`one-card`: `true`) | odmowa startu, gdy doradca nie działa |
+| `advisor.required` | `false` (`one-card`, `strata`: `true`) | odmowa startu, gdy doradca nie działa |
 | `advisor.rounds` / `advisor.worker_attempts` | 3 / 1 | rund porad na bloker / prób wykonawcy po każdej poradzie |
 | `advisor.on_blocked` | true | próba wykonawcy zakończona BLOKADĄ od razu prosi o poradę (pozostałe próby lokalne są pomijane) |
 | `advisor.final_advice` | false | jeszcze jedna porada tuż przed pierwszą eskalacją edytującą (prowadzi ją); niedostępny doradca nie zatrzymuje eskalacji |
@@ -756,7 +756,7 @@ Prawdziwy Gemini CLI **zapisujący pliki** w trybie zatwierdzeń (musi pozwalać
 
 ## 25. Poprawki z zewnętrznego przeglądu (v2.6.1)
 
-Zewnętrzny przegląd statyczny wersji 2.6.0 (`review_hydrogen.md`) został sprawdzony twierdzenie po twierdzeniu względem kodu. Zasada: naprawiamy tylko to, co potwierdzone, każdą poprawkę z testem regresyjnym, który na starym kodzie jest czerwony
+Zewnętrzny przegląd statyczny wersji 2.6.0 (jego tekst nie należy do repozytorium) został sprawdzony twierdzenie po twierdzeniu względem kodu. Zasada: naprawiamy tylko to, co potwierdzone, każdą poprawkę z testem regresyjnym, który na starym kodzie jest czerwony
 (`selftest/test_review.py`, 48 testów; każdy sprawdzony mutacją: zepsuty kod → czerwony test), a to, czego nie da się zweryfikować bez Windows, zapisujemy jako niezweryfikowane (`todo.md` B8, `selftest/TARGET_MACHINE_PROMPT.md` krok 22).
 
 Co się zmieniło w zachowaniu (reszta w CHANGELOG.md, 2.6.1):

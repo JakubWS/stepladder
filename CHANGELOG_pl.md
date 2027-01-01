@@ -108,7 +108,7 @@ Stepladder to publiczna forma narzędzia na licencji MIT, które wyewoluowało z
 - `flow preset --help` wymienia `strata`.
 - `selftest/test_presets.py` 36 testów (było 31; zestaw liczy 476): limity, pusty klucz i milczący doctor, rozpoznanie pod trzema adresami, dwa przypadki "nie strata", oddanie kodera z innego adresu. Każda
   poprawka sprawdzona mutacjami (8 mutacji, wszystkie wykryte).
-- Zmierzone i NIE zmienione (zob. `todo.md` B9): silnik nie ponownie nie używa promptu przez `/v1/chat/completions` (`cache_n` 0 w 57 żądaniach, 1 slot); prefill to ~0.74 ms na token do 31K, więc każda tura kodera czyta historię od nowa.
+- Zmierzone i NIE zmienione (zob. `todo.md` B9): silnik nie używa ponownie promptu przez `/v1/chat/completions` (`cache_n` 0 w 57 żądaniach, 1 slot); prefill to ~0.74 ms na token do 31K, więc każda tura kodera czyta historię od nowa.
   To kosztuje czas, nie jakość. Strata dokumentuje `--conversation-cache-mib` dla "agentów działających na zmianę"; to opcja konfiguracji uruchomieniowej silnika, a nie coś, co flow może ustawić.
 
 ## 2.7.0

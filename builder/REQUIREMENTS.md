@@ -54,11 +54,12 @@ What we deliberately do NOT build: <<...>>
 In your own words, how you will check at the end that the project is ready: <<e.g. "I run the commands from section 3 on my files and the results match; the whole thing works on Windows without installing anything except Python">>
 
 ## 10. Execution environment (the machine with the supervisor and the local model)
-- **Supervisor mode (template switch)**: <<remote | one-card>>
+- **Supervisor mode (template switch)**: <<strata | remote | one-card>>
+  - `strata` — one local OpenAI-compatible engine (e.g. Strata) holds one model for both the worker and the supervisor; the advisor and the escalation are the Claude CLI.
   - `remote` — the supervisor is a strong remote model (e.g. Qwen4 Max via API) or an agentic CLI: it plans, reviews according to risk, escalates and handles stops.
-  - `one-card` — the supervisor is a second LOCAL model (by default `gpt-oss:20b`) on the same card as the worker; the autopilot swaps models on the card; after 3 failed attempts at a step it escalates to a cloud agent (by default Gemini CLI); review before every commit; stops are handled by a human or a cloud agent.
+  - `one-card` — the supervisor is a second LOCAL model (by default `gpt-oss:20b`) on the same card as the worker; the autopilot swaps models on the card; after 3 failed attempts at a step it escalates to a cloud agent (by default the Claude CLI); review before every commit; stops are handled by a human or a cloud agent.
   Don't know? Leave empty = `remote` (I will record it as an assumption). The mode can be changed later in a finished project (`flow preset`).
-- `one-card` only: supervisor model in Ollama: <<gpt-oss:20b | other>>; card and memory: <<e.g. RTX 3080 10 GB, 64 GB RAM>>; escalation — the agentic CLI and its command: <<gemini (default) | other + flags>>; push after commits: <<never (default) | step | checkpoint | done>> and the remote repository name <<origin>> (credentials only in the environment/manager, never here)
+- `one-card` only: supervisor model in Ollama: <<gpt-oss:20b | other>>; card and memory: <<e.g. RTX 3080 10 GB, 64 GB RAM>>; escalation — the agentic CLI and its command: <<claude (default) | other + flags>>; push after commits: <<never (default) | step | checkpoint | done>> and the remote repository name <<origin>> (credentials only in the environment/manager, never here)
 - Worker model in Ollama (name after `ollama create`): <<qwen3-coder-32k>>
 - Supervisor (`remote` only): CLI/model: <<e.g. Qwen CLI with Qwen4 Max>>; context files read by this CLI: <<AGENTS.md,QWEN.md | GEMINI.md | CLAUDE.md ...>>
 - Supervisor API endpoint (`remote` only; for headless commands: plan/triage/review) — address and model name: <<base_url, model or "none">>; NAME of the environment variable with the key (not the key!): <<FLOW_SUPERVISOR_API_KEY>>

@@ -61,7 +61,7 @@ Wznawia martwy lub zawieszony autopilot, zatwierdza czekający plan, naprawia pl
 |---|---|---|---|
 | wykonawca | lokalny coder w Ollamie | lokalny coder w Ollamie | model w silniku zgodnym z OpenAI |
 | nadzorca | zdalny model (np. Qwen4 Max) lub agentowe CLI | drugi model lokalny (`gpt-oss:20b`) na tej samej karcie | ten sam model co wykonawca |
-| eskalacja | model nadzorcy z narzędziami | Claude CLI (4. próba) | Claude CLI |
+| eskalacja | domyślnie wyłączona (`escalation.enabled: false`) | Claude CLI (4. próba) | Claude CLI |
 | wymiana modeli na karcie | nie | tak (`gpu.swap`, w tle) | nie (jeden silnik, jeden model) |
 
 Wybór: `install.py --preset`, sekcja 10 wymagań dla budowniczego albo później `flow preset` (lista), `flow preset <tryb>` (podgląd), `flow preset <tryb> --apply` (zapis; potem commit). Preset zmienia tylko ustawienia nadzorcy, `gpu`, `escalation`, `reviewer` i część `autopilot`. Szczegóły i kompromisy: sekcje 4.0, 21 i 26 dokumentu.
@@ -101,7 +101,7 @@ Skopiuj `tools/profiles/custom.json`, ustaw `test_cmd`, `results` (`junit` | `re
 
 - Klucze/tokeny wyłącznie w zmiennych środowiskowych; narzędzia nigdy ich nie drukują ani nie zapisują. Wyjście `git push` jest wyciszane.
 - Domyślnie nic w tym szablonie nie pushuje: `flow release --i-understand` jest jedyną drogą, a autopilot pushuje tylko po jawnym `autopilot.push` (`step|checkpoint|done`; nigdy `--force`). Wykonawca nigdy nie pushuje.
-- **Co jest sprawdzone:** pełny zestaw testów przechodzi na Linuksie (521/521 w 2.9.1) na atrapach: bez prawdziwych modeli wykonawcy, bez kompilatora .NET, bez PowerShella i bez Windows. Prawdziwy silnik Strata i Gemini CLI zweryfikował użytkownik na własnych projektach, ale nazwy modeli Gemini w presetach, `dotnet publish`, `init.ps1` i `Pin-Vulnerable*` w PowerShellu pozostają NIEZWERYFIKOWANE; skuteczność pierwszej próby i udział eskalacji do chmury nie były mierzone (po 10+ krokach: `flow stats`, `flow issues`). Na docelowej maszynie zacznij od `todo.md` sekcja B.
+- **Co jest sprawdzone:** pełny zestaw testów (604 testy, 14 pominiętych) przechodzi na Windows 11 na atrapach: bez prawdziwych modeli wykonawcy i bez kompilatora .NET (ostatni przebieg z historii wydań na Linuksie: 521/521 w 2.9.1). Prawdziwy silnik Strata i Gemini CLI zweryfikował użytkownik na własnych projektach, ale nazwy modeli Gemini w presetach, `dotnet publish`, `init.ps1` i `Pin-Vulnerable*` w PowerShellu pozostają NIEZWERYFIKOWANE; skuteczność pierwszej próby i udział eskalacji do chmury nie były mierzone (po 10+ krokach: `flow stats`, `flow issues`). Na docelowej maszynie zacznij od `todo.md` sekcja B.
 
 ## Historia wersji
 
@@ -121,7 +121,7 @@ Historia sprzed wydania (prywatny projekt `project_flow_template`):
 | 2.9.0 | dziennik problemów, bezpieczniki doradcze, brama asercji dla testów wzorcowych, publikacja do `RELEASE/` |
 | 2.8.0 | `init.ps1` w korzeniu projektu |
 | 2.7.x | preset `strata` (jeden silnik zgodny z OpenAI); 2.7.1: poprawki po pierwszym przebiegu na żywo |
-| 2.6.1 | poprawki z zewnętrznego przeglądu statycznego (`review_hydrogen.md`, `selftest/test_review.py`) |
+| 2.6.1 | poprawki z zewnętrznego przeglądu statycznego (`selftest/test_review.py`) |
 | 2.6 | `flow change` |
 | 2.5 | doradca blokerów, łańcuch modeli |
 | 2.4 | lekcje z pracy w terenie |

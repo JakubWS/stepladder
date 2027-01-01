@@ -54,11 +54,12 @@ Czego świadomie NIE budujemy: <<...>>
 Własnymi słowami, jak sprawdzisz na końcu, że projekt jest gotowy: <<np. „uruchamiam komendy z sekcji 3 na moich plikach i wyniki się zgadzają; całość działa na Windows bez instalowania czegokolwiek poza Pythonem”>>
 
 ## 10. Środowisko wykonania (maszyna z nadzorcą i lokalnym modelem)
-- **Tryb nadzorcy (przełącznik szablonu)**: <<remote | one-card>>
+- **Tryb nadzorcy (przełącznik szablonu)**: <<strata | remote | one-card>>
+  - `strata` — jeden lokalny silnik zgodny z OpenAI (np. Strata) trzyma jeden model dla wykonawcy i nadzorcy; doradcą i eskalacją jest Claude CLI.
   - `remote` — nadzorca to silny model zdalny (np. Qwen4 Max przez API) albo agentowe CLI: planuje, recenzuje wg ryzyka, eskaluje i obsługuje zatrzymania.
-  - `one-card` — nadzorca to drugi model LOKALNY (domyślnie `gpt-oss:20b`) na tej samej karcie co wykonawca; autopilot wymienia modele na karcie; po 3 nieudanych próbach kroku eskalacja do agenta w chmurze (domyślnie Gemini CLI); review przed każdym commitem; zatrzymania obsługuje człowiek albo agent w chmurze.
+  - `one-card` — nadzorca to drugi model LOKALNY (domyślnie `gpt-oss:20b`) na tej samej karcie co wykonawca; autopilot wymienia modele na karcie; po 3 nieudanych próbach kroku eskalacja do agenta w chmurze (domyślnie Claude CLI); review przed każdym commitem; zatrzymania obsługuje człowiek albo agent w chmurze.
   Nie wiesz? Zostaw puste = `remote` (zapiszę to jako założenie). Tryb można zmienić później w gotowym projekcie (`flow preset`).
-- Tylko dla `one-card`: model nadzorcy w Ollamie: <<gpt-oss:20b | inny>>; karta i pamięć: <<np. RTX 3080 10 GB, 64 GB RAM>>; eskalacja — agentowe CLI i jego komenda: <<gemini (domyślnie) | inne + flagi>>; push po commitach: <<never (domyślnie) | step | checkpoint | done>> i nazwa zdalnego repo <<origin>> (poświadczenia tylko w środowisku/menedżerze, nigdy tutaj)
+- Tylko dla `one-card`: model nadzorcy w Ollamie: <<gpt-oss:20b | inny>>; karta i pamięć: <<np. RTX 3080 10 GB, 64 GB RAM>>; eskalacja — agentowe CLI i jego komenda: <<claude (domyślnie) | inne + flagi>>; push po commitach: <<never (domyślnie) | step | checkpoint | done>> i nazwa zdalnego repo <<origin>> (poświadczenia tylko w środowisku/menedżerze, nigdy tutaj)
 - Model wykonawcy w Ollamie (nazwa po `ollama create`): <<qwen3-coder-32k>>
 - Nadzorca (tylko `remote`): CLI/model: <<np. Qwen CLI z Qwen4 Max>>; pliki kontekstu, które czyta ten CLI: <<AGENTS.md,QWEN.md | GEMINI.md | CLAUDE.md ...>>
 - Endpoint API nadzorcy (tylko `remote`; dla komend bezgłowych: plan/triage/review) — adres i nazwa modelu: <<base_url, model albo „brak”>>; NAZWA zmiennej środowiskowej z kluczem (nie klucz!): <<FLOW_SUPERVISOR_API_KEY>>
